@@ -66,12 +66,12 @@ eq(RM.streakOn(run(30), T, true), { streak: 30, restBank: 2 }, "30 days: 2 rest 
 eq(RM.streakOn(new Set(run(3)), T, true).streak, 3, "takes a Set too");
 
 /* the words name the streak */
-eq(RM.message({ streak: 12, todayMin: 0, minQ: 5 }), { title: "Keep your 12-day streak going", body: "Nothing logged yet today. 5 minutes keeps it alive." }, "12-day streak");
-eq(RM.message({ streak: 1, todayMin: 0, minQ: 1 }), { title: "Keep your 1-day streak going", body: "Nothing logged yet today. 1 minute keeps it alive." }, "1-day streak, 1 minute");
-eq(RM.message({ streak: 12, todayMin: 2, minQ: 5 }).body, "You've logged 2 minutes today. 3 more and today counts.", "some time logged, not enough to count");
-eq(RM.message({ streak: 12, todayMin: 0, minQ: 5, restBank: 1 }).body, "Nothing logged yet today. 5 minutes keeps it going without using a rest day.", "a rest day is saved");
-eq(RM.message({ streak: 0, todayMin: 0, minQ: 5 }), { title: "Start a new streak today", body: "Log 5 minutes of listening and day one is yours." }, "no streak");
-eq(RM.message({ streak: 0, todayMin: 1, minQ: 5 }).body, "You've logged 1 minute today. 4 more and day one is yours.", "no streak, some time logged");
+eq(RM.message({ streak: 12, todayMin: 0, minQ: 5 }), { title: "Keep your 12-day streak going", body: "Read or listened today? Tap I read today to keep it alive." }, "12-day streak");
+eq(RM.message({ streak: 1, todayMin: 0, minQ: 1 }), { title: "Keep your 1-day streak going", body: "Read or listened today? Tap I read today to keep it alive." }, "1-day streak, 1 minute");
+eq(RM.message({ streak: 12, todayMin: 2, minQ: 5 }).body, "You've logged 2 minutes today. Mark today as read, or log 3 more, and it counts.", "some time logged, not enough to count");
+eq(RM.message({ streak: 12, todayMin: 0, minQ: 5, restBank: 1 }).body, "Read or listened today? Tap I read today to keep it going without using a rest day.", "a rest day is saved");
+eq(RM.message({ streak: 0, todayMin: 0, minQ: 5 }), { title: "Start a new streak today", body: "Read or listened today? Tap I read today and day one is yours." }, "no streak");
+eq(RM.message({ streak: 0, todayMin: 1, minQ: 5 }).body, "You've logged 1 minute today. Mark today as read, or log 4 more, and day one is yours.", "no streak, some time logged");
 ok(!/undefined|NaN/.test(JSON.stringify(RM.message())), "no arguments: still clean words");
 
 /* is today's reminder due? */
@@ -119,7 +119,7 @@ eq(RM.nextCheck(ON, at("2026-10-31", 21)).getHours(), 20, "across fall back it i
   p = RM.plan({ ...base, qualDays: [T, ...run(12)], todayMin: 30, restOn: false });
   eq([p.length, p[0].day, p[0].title], [6, RM.addDays(T, 1), "Keep your 13-day streak going"], "today already counts: no entry today, tomorrow names 13 days");
   p = RM.plan({ ...base, qualDays: [T, ...run(12)], todayMin: 2, restOn: false });
-  eq([p[0].day, p[0].streak, p[0].body], [T, 12, "You've logged 2 minutes today. 3 more and today counts."], "2 of 5 minutes today: today is still planned, and not counted as a streak day");
+  eq([p[0].day, p[0].streak, p[0].body], [T, 12, "You've logged 2 minutes today. Mark today as read, or log 3 more, and it counts."], "2 of 5 minutes today: today is still planned, and not counted as a streak day");
   p = RM.plan({ ...base, prefs: { ...ON, lastDay: T }, qualDays: run(12), restOn: false });
   eq(p[0].day, RM.addDays(T, 1), "already reminded today: the plan starts tomorrow");
   p = RM.plan({ ...base, now: at(T, 21), prefs: { ...ON, since: at(T, 21).getTime() }, qualDays: run(12), restOn: false });

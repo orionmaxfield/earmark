@@ -17,7 +17,7 @@ import { json, touchUser } from "./_middleware.js";
    and started again), its changes are refused with 409 and nothing is written, so a deletion moments
    earlier isn't undone by an upload that was already on its way. */
 
-const KINDS = new Set(["book", "session", "settings", "past-hours", "medal", "profile"]);
+const KINDS = new Set(["book", "session", "settings", "past-hours", "medal", "profile", "day"]);   // day: a day marked as read, id = the date, data {on}
 const MAX_BATCH = 500, PAGE = 1000, MAX_RECORD = 64 * 1024;
 const ID = /^[A-Za-z0-9_.:-]{1,100}$/;
 const keyOf = (kind, id) => `${kind}|${id}`;
