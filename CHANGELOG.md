@@ -2,6 +2,41 @@
 
 Newest first. The version is shown in Settings > About.
 
+## 0.20.0 (Nov 28, 2026) - preview branch `earmark-0.20.0-preview`
+
+Days you read, not minutes you log. Earmark is now a bookshelf first.
+
+New: mark the days you read
+- **I read today** on Home marks today. Tap again to unmark it. A day you mark counts toward your streak the same as a day with enough time logged.
+- **This week** on Home: a circle for each day. Tap a day to mark or unmark it.
+- **Days you read** (Mark earlier days on Home, or + › Mark days you read): a calendar, a month at a time, up to a year back. Tap each day you read or listened. Days with time logged show a dot, and they count already.
+- Logging time is optional. It still works as before, and it's renamed "Add listening time" in the + menu.
+- The streak reminder (and its card on Home) now says "Read or listened today? Tap I read today to keep it alive." The card's button is I read today. Marking today means no reminder tonight.
+
+New: a finished book counts its full length
+- When you finish a book, its full length counts toward your total, rank and hour medals, whatever speed you listened at. A 16-hour book is 16 hours even at 1.6×. Speed is optional, in the book's details, and only shows how much of your own time it took.
+- Those hours are shared across the days you marked or logged while reading it: from the day you started it, or else the day after the book you finished before it, to the day you finished it, 90 days at most. So they show in your week, month and charts. Time logged to the book is taken off first, so nothing counts twice. A book finished with no days marked counts toward the lifetime total only, as before.
+- Home's week and month boxes, the weekly hours goal and the charts include these hours. The first box is now days read this week.
+
+New: bookshelf
+- Format: audiobook, print or ebook. Print and ebooks take a page count, and the hours are optional: type the hours it took, or leave them blank and Earmark estimates them from the pages at 40 pages an hour.
+- Ratings: 1 to 5 stars, on the finished-book card or in the book's details.
+- Rereads: Listen again (or Read again) on a finished book keeps that finish and starts it over. Each finish counts the full length again. "Finished N times" can also be set by hand for books finished before Earmark.
+- Shelf sorts: Your rating, Series (grouped, in series order), Author (grouped by last name) and Most finished, as well as the ones before.
+- The finished-book card has stars and a "Mark the days you listened" button.
+
+New: stats and goals
+- Stats has "Books and days": books this year and this month, days read this year, books a month over the last 12 months, your average rating, and a chart of books finished each month (rereads included).
+- Goals: "Days a week" (5 unless you change it) replaces the daily minutes goal. The weekly hours goal stays.
+
+Your data
+- Nothing you have is changed or lost. Logged time, streaks, books and medals all stay. Medal levels never go down.
+- Totals only go up: a finished book's length is counted the same way as before, now also on the days you read it.
+- Days you mark sync to your account as their own records, and are in backups. A backup Merge adds the days read from the backup; Replace takes the backup's days.
+- Devices still on 0.19 ignore the new day records until they update. The server accepts the new kind.
+
+Checks: `node tests/reminders.test.js`, plus checks in a browser emulator of 0.19 data (totals and streaks unchanged), marking and unmarking days, finished-book hours on the days read, rereads, print books, sync records and a backup round trip.
+
 ## 0.19.0 (Nov 18, 2026) - preview branch `earmark-0.19.0-preview`
 
 New: Streak reminders (Settings > Notifications). The "Coming soon" row is gone.

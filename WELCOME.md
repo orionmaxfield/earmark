@@ -2,7 +2,7 @@
 
 Thank you for testing Earmark. You're one of the first people to use it, and everything you notice, good or bad, helps make it better before anyone else sees it.
 
-Earmark keeps track of your audiobook listening: your daily streak, your hours, the books you've finished, and medals that level up as you go.
+Earmark keeps track of your reading and listening: the days you read, your streak, your hours, the books you've finished (audiobooks, print and ebooks), and medals that level up as you go.
 
 ## 1. Open Earmark and add it to your home screen
 
@@ -26,12 +26,13 @@ Open the link from your invite email and log in with your email address. That em
 ## 2. What to try
 
 - **Add your books from screenshots.** On the **Bookshelf** tab, tap **Add books › Books from screenshots** and choose screenshots of your library in Audible, Libby or Kindle, or a photo of your bookshelf. Earmark reads the books and their covers, and you check them before anything is added.
-- **Log your listening every day** with the + button. Your streak starts on day one.
+- **Tap I read today** on Home on the days you read or listen. Your streak starts on day one. Forgot a few days? Tap **Mark earlier days** and tap each day. Logging time is optional.
+- **Finish a book** and its full length counts toward your hours, whatever speed you listened at. Rate it, mark it finished again when you reread it, and sort your shelf by rating, series or author. Print and ebooks work too: add the hours it took, or just the page count.
 - **Rest days are on by default**, so a missed day here and there won't break your streak. You can turn them off in Settings.
 - **Add the books you've finished**, and the ones you're listening to now.
 - **Check your medals** in Achievements. They level up from Bronze all the way to Celestial.
 - **Bring in your history.** Open **Settings › Data › Import books**. The fastest way is **Quick start**: your lifetime total from the Audible app (Profile, then Stats). For every day you listened, ask Amazon for your data (Your Account › Request Your Data › Audible) and choose **Complete history** when the file arrives. Goodreads, StoryGraph and Libby exports work too. You see everything before it's added, and nothing counts twice.
-- **Look at your charts.** On Home, tap Today, This week or This month.
+- **Look at your charts.** On Home, tap This week or This month. Stats also shows the books you finish each month.
 
 ## 3. Your data, on every device
 
@@ -53,7 +54,7 @@ You can also reach the form from the bottom of Earmark's Home screen, or from Se
 
 ## Privacy
 
-Your listening data is saved to your account on Earmark's server, tied to your email, so it's available on all your devices. That includes your display name, the books on your shelf, your listening sessions and any notes you add to them, past hours, settings and medals.
+Your listening data is saved to your account on Earmark's server, tied to your email, so it's available on all your devices. That includes your display name, the books on your shelf, your listening sessions and any notes you add to them, the days you mark as read, ratings, past hours, settings and medals.
 
 It's stored on Earmark's server. The developer can access it to run the service. It's never shared or sold. Deleting your account (**Settings › Account › Delete account**) erases it from the server. The site counts visits with privacy-friendly analytics that use no cookies. Feedback forms are optional, and what you write there comes to me. A backup you export is your own file.
 

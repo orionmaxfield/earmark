@@ -891,6 +891,67 @@ body.timing .phone{padding-top:50px}
 html.locked .toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translate(-50%,-16px)}   /* a sheet is open: its handle sits at the bottom */
 html.locked .toast.show{transform:translate(-50%,0)}
 .updbar{bottom:calc(152px + env(safe-area-inset-bottom,0px))}
+/* read days (0.20.0): "I read today", this week's days and the calendar for earlier days */
+.readbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-top:18px;padding:0 24px;border-radius:var(--r-pill);border:0;background:var(--grad);color:var(--accent-ink);font:inherit;font-size:var(--t-16);font-weight:700;cursor:pointer;box-shadow:var(--sh-1),0 0 18px rgba(0,231,179,.16);position:relative}
+.readbtn svg{width:20px;height:20px}
+.readbtn.on{background:var(--accent-dim);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.weekcard{margin-top:12px;text-align:left}
+.weekcard[hidden]{display:none}
+.weekcard .gl{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.weekcard .gl span{color:var(--ink-3);font-size:var(--t-12);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.weekcard .gl b{font-size:var(--t-14);font-weight:600}
+.weekcard .gl b.met{color:var(--accent)}
+.wkstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
+.wkday{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:60px;padding:4px 0;border:0;background:transparent;color:var(--ink-3);font:inherit;font-size:var(--t-12);font-weight:600;cursor:pointer;border-radius:var(--r-sm)}
+.wkday i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1.5px dashed var(--line-2);font-style:normal;color:var(--ink-2)}
+.wkday i svg{width:18px;height:18px}
+.wkday.on i{border:0;background:var(--grad);color:var(--accent-ink)}
+.wkday.today{color:var(--ink)}
+.wkday.today i{border-style:solid;border-color:var(--accent)}
+.wkday.rest i{border-style:solid;color:var(--ink-3)}
+.wkday:disabled{cursor:default;opacity:.4}
+.wkmore{display:block;margin:2px auto -8px}
+.calnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.calnav b{font-size:var(--t-16);font-weight:700}
+.calnav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.calnav button svg{width:18px;height:18px}
+.calnav button:disabled{opacity:.3;cursor:default}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.calgrid .hd{font-size:var(--t-12);font-weight:600;color:var(--ink-3);padding:2px 0 4px}
+.calday{aspect-ratio:1;min-height:40px;border-radius:50%;border:0;background:var(--surface-2);color:var(--ink);font:inherit;font-size:var(--t-14);font-weight:600;cursor:pointer;display:grid;place-items:center;position:relative;padding:0}
+.calday.on{background:var(--grad);color:var(--accent-ink)}
+.calday.logged:after{content:"";position:absolute;bottom:5px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor;opacity:.7}
+.calday.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.calday.on.today{box-shadow:inset 0 0 0 2px var(--accent-ink)}
+.calday:disabled{background:transparent;color:var(--ink-3);opacity:.45;cursor:default}
+.calsum{margin-top:14px;color:var(--ink-2);font-size:var(--t-14);text-align:center}
+/* ratings, times finished, formats and series */
+.stars{display:flex;align-items:center;gap:0;margin-top:8px;flex-wrap:wrap}
+.stars button{width:44px;height:44px;border:0;background:transparent;color:var(--ink-3);cursor:pointer;display:grid;place-items:center;border-radius:50%;padding:0}
+.stars button svg{width:26px;height:26px}
+.stars button.on{color:var(--gold)}
+.stars .clr{width:auto;padding:0 10px;font:inherit;font-size:var(--t-14);font-weight:600;color:var(--ink-3);border-radius:var(--r-sm)}
+.stars .clr[hidden]{display:none}
+.finstars{justify-content:center;margin:8px 0 0}
+.rstars{color:var(--gold);letter-spacing:1px}
+.stepper{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line-2);border-radius:var(--r-pill);padding:2px;margin-top:10px}
+.stepper button{width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
+.stepper button:disabled{opacity:.3;cursor:default}
+.stepper b{min-width:28px;text-align:center;font-size:var(--t-16)}
+.bkfmt{margin-top:10px}
+.bkagain{margin-top:10px}
+.shgroup{margin:20px 4px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.shgroup:first-child{margin-top:4px}
+.shgroup b{font-size:var(--t-16);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shgroup small{color:var(--ink-3);font-size:var(--t-12);font-weight:600;flex:0 0 auto}
+.stbooks{margin-top:20px}
+.stbooks h2{margin:0 0 10px}
+.stbooks .stsum{margin-bottom:10px}
+.bmchart svg{display:block;width:100%;height:auto}
+.bmchart .bmbar{fill:var(--accent);opacity:.85}
+.bmchart .bmzero{fill:var(--line-2)}
+.bmchart text{fill:var(--ink-3);font-size:11px;font-weight:600}
+.bmchart .bmn{fill:var(--ink-2)}
 </style>
 </head>
 <body>
@@ -958,7 +1019,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
       <img class="mark" src="icons/earmark-mark.png" alt="" width="88" height="88">
       <div class="eyebrow">Step 3 of 3</div>
       <h2 id="obDoneTitle">You're set.</h2>
-      <p class="lead" id="obDoneLead">Tap the + whenever you finish a session to log today's listening. Your streak starts with day one. Your first 25 hours earn Bronze.</p>
+      <p class="lead" id="obDoneLead">Tap I read today on the days you read or listen. Your streak starts with day one. Your first 25 hours earn Bronze.</p>
       <button class="cta" id="obFinish">Start listening</button>
     </section>
     <div class="dots" id="obDots"><i class="on"></i><i></i><i></i><i></i></div>
@@ -981,7 +1042,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
   <div class="card nudge streakn" id="streakNudge" hidden>
     <div class="nic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg></div>
     <div class="nt"><b id="streakNudgeT"></b><small id="streakNudgeB"></small></div>
-    <button class="nbtn" id="streakNudgeLog" type="button">Log</button><button class="nx" id="streakNudgeX" type="button" aria-label="Dismiss">×</button>
+    <button class="nbtn" id="streakNudgeLog" type="button">I read today</button><button class="nx" id="streakNudgeX" type="button" aria-label="Dismiss">×</button>
   </div>
 
   <div class="hero">
@@ -992,8 +1053,9 @@ html.locked .toast.show{transform:translate(-50%,0)}
       <div class="sub" id="streakSub"></div>
       <div class="restdays" id="restDays" hidden></div>
     </div>
+    <button class="readbtn" id="readToday" type="button" aria-pressed="false"></button>
     <div class="boxes">
-      <button class="box" type="button" data-stats="day"><b id="t1">0h</b><small>today</small></button>
+      <button class="box" type="button" data-go="s-days"><b id="t1">0</b><small id="t1s">days this week</small></button>
       <button class="box" type="button" data-stats="week"><b id="t2">0</b><small>hrs this week</small></button>
       <button class="box" type="button" data-stats="month"><b id="t3">0</b><small>hrs this month</small></button>
     </div>
@@ -1003,9 +1065,13 @@ html.locked .toast.show{transform:translate(-50%,0)}
       <div class="sechead"><h2>Currently listening</h2><button class="seeall" type="button" data-shelf-tab="listening">See all</button></div>
       <div id="nowList"></div>
     </div>
+    <div class="card weekcard" id="weekCard">
+      <div class="gl"><span>This week</span><b id="gDays"></b></div>
+      <div class="wkstrip" id="wkStrip" role="group" aria-label="Days you read this week"></div>
+      <button class="seeall wkmore" type="button" data-go="s-days">Mark earlier days</button>
+    </div>
     <div class="goals card" id="goals">
-      <div class="goal"><div class="gl"><span>Daily goal</span><b id="gDay"></b></div><div class="bar"><i id="gDayBar" style="width:0%"></i></div></div>
-      <div class="goal"><div class="gl"><span>Weekly goal</span><b id="gWeek"></b></div><div class="bar"><i id="gWeekBar" style="width:0%"></i></div></div>
+      <div class="goal"><div class="gl"><span>Weekly hours</span><b id="gWeek"></b></div><div class="bar"><i id="gWeekBar" style="width:0%"></i></div></div>
     </div>
     <div class="card bookgoal" id="bookGoal" hidden></div>
   </div>
@@ -1070,9 +1136,20 @@ html.locked .toast.show{transform:translate(-50%,0)}
   </div>
   <div class="shelfbar" id="shelfFilterBar">
     <div class="seg" id="shelfFilter" role="group" aria-label="Show books finished"><button data-f="month">Month</button><button data-f="year">Year</button><button data-f="all">All</button></div>
-    <select id="shelfSort" class="sortsel" aria-label="Sort books"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="longest">Longest</option><option value="title">Title</option></select>
+    <select id="shelfSort" class="sortsel" aria-label="Sort books"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="rating">Your rating</option><option value="series">Series</option><option value="author">Author</option><option value="reads">Most finished</option><option value="longest">Longest</option><option value="title">Title</option></select>
   </div>
   <div class="shelfbox" id="shelfAll"></div>
+</section>
+
+<!-- DAYS YOU READ: mark any day, back to the first of the month a year ago -->
+<section class="screen" id="s-days">
+  <div class="hdr"><button class="backbtn" data-nav-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m15 5-7 7 7 7"/></svg>Back</button><div class="title">Days you read</div><div class="tag">Tap each day you read or listened</div></div>
+  <div class="card calcard">
+    <div class="calnav"><button id="calPrev" type="button" aria-label="Earlier month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m15 5-7 7 7 7"/></svg></button><b id="calMonth" aria-live="polite"></b><button id="calNext" type="button" aria-label="Later month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m9 5 7 7-7 7"/></svg></button></div>
+    <div class="calgrid" id="calGrid" role="group" aria-label="Days of the month"></div>
+    <p class="calsum" id="calSum"></p>
+  </div>
+  <p class="note">Marked days count toward your streak. You don't have to log time: when you finish a book, its full length is shared across the days you marked while reading it. A dot means listening time was logged that day.</p>
 </section>
 
 <!-- ADD BOOKS (onboarding-style bulk add) -->
@@ -1108,10 +1185,10 @@ html.locked .toast.show{transform:translate(-50%,0)}
   </div>
   <p class="sgnote" id="syncNote">Your books, listening and medals are saved to your account, so they're on every device you sign in on with this email.</p>
 
-  <div class="sgh">Listening goals</div>
+  <div class="sgh">Goals</div>
   <div class="sgroup">
-    <label class="srow static"><span class="sl">Daily goal</span><span class="sv"><input id="setDaily" class="snum" type="number" inputmode="numeric" min="1" max="1440"> min</span></label>
-    <label class="srow static"><span class="sl">Weekly goal</span><span class="sv"><input id="setWeekly" class="snum" type="number" inputmode="decimal" min="0.5" max="168" step="0.5"> hours</span></label>
+    <label class="srow static"><span class="sl">Days a week</span><span class="sv"><input id="setDays" class="snum" type="number" inputmode="numeric" min="1" max="7"> days</span></label>
+    <label class="srow static"><span class="sl">Weekly hours</span><span class="sv"><input id="setWeekly" class="snum" type="number" inputmode="decimal" min="0.5" max="168" step="0.5"> hours</span></label>
     <label class="srow static"><span class="sl">Books this year</span><span class="sv"><input id="setBooks" class="snum" type="number" inputmode="numeric" min="0" max="1000" placeholder="24"> books</span></label>
     <div class="srow static"><span class="sl">Show goal progress on Home</span><button class="sw" id="setShowGoals" role="switch" aria-label="Show goal progress on Home"></button></div>
   </div>
@@ -1119,10 +1196,10 @@ html.locked .toast.show{transform:translate(-50%,0)}
   <div class="sgh">Streaks</div>
   <div class="sgroup">
     <div class="srow static"><span class="sl">Rest days</span><button class="sw" id="setRest" role="switch" aria-label="Rest days"></button></div>
-    <label class="srow static"><span class="sl">Minimum to count a day</span><span class="sv"><input id="setMinMin" class="snum" type="number" inputmode="numeric" min="1" max="600"> min</span></label>
+    <label class="srow static"><span class="sl">Logged time that counts a day</span><span class="sv"><input id="setMinMin" class="snum" type="number" inputmode="numeric" min="1" max="600"> min</span></label>
     <div class="srow static stack"><span class="sl">Week starts on</span><div class="seg sseg" data-set="weekStart" role="group" aria-label="Week starts on"><button data-v="sun">Sunday</button><button data-v="mon">Monday</button></div></div>
   </div>
-  <p class="sgnote">Rest days: earn one for every 7 days in a row, up to 2 saved. If you miss a day, one is used for you and your streak carries on. Rest days don't count toward Perfect Week or Perfect Month.</p>
+  <p class="sgnote">A day counts when you mark it as read, or log at least this much time on it. Rest days: earn one for every 7 days in a row, up to 2 saved. If you miss a day, one is used for you and your streak carries on. Rest days don't count toward Perfect Week or Perfect Month.</p>
 
   <div class="sgh">Display</div>
   <div class="sgroup">
@@ -1254,8 +1331,9 @@ html.locked .toast.show{transform:translate(-50%,0)}
     <div class="stlegend" id="stLegend" hidden>Less<i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><i class="l5"></i>More</div>
   </div>
   <div id="stNotes"></div>
-  <p class="stfoot">Imported past hours count toward your lifetime total but aren't shown here, and neither is the rest of a book's length added when you mark it finished.</p>
+  <p class="stfoot">A finished book's hours are shared across the days you read it since the book you finished before it. Imported past hours, and books finished with no days marked, count toward your lifetime total but aren't shown here.</p>
   <details class="sttable" id="stTableWrap"><summary>See all values</summary><div id="stTable"></div></details>
+  <div class="stbooks" id="stBooks"></div>
 </section>
 
 <!-- BADGES -->
@@ -1286,7 +1364,8 @@ html.locked .toast.show{transform:translate(-50%,0)}
     <div id="menu">
       <h2 style="margin:0 0 4px">Add</h2>
       <div class="pend" id="pendMenu" hidden><div class="nt"><b class="pendText"></b><small>From your stopped timer</small></div><button class="lact go" type="button" data-pend="log">Log it</button><button class="lact" type="button" data-pend="discard">Discard</button></div>
-      <button class="opt" data-form="f-live"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span><b>Log today's listening</b><small>Keeps your streak going.</small></span></button>
+      <button class="opt" id="optDays" type="button"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg></span><span><b>Mark days you read</b><small>Today or earlier days. Keeps your streak going.</small></span></button>
+      <button class="opt" data-form="f-live"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span><b>Add listening time</b><small>Optional. Type it in or use a timer.</small></span></button>
       <button class="opt" data-form="f-book"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h12a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M4 17a3 3 0 0 1 3-3h12"/></svg></span><span><b>Finished a book</b><small>Puts it on your shelf, with its hours.</small></span></button>
       <button class="opt" id="optAddBook"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/><path d="M11 8v6M8 11h6"/></svg></span><span><b>Add a book</b><small id="optAddBookSub">Search by title, or use a screenshot.</small></span></button>
     </div>
@@ -1356,6 +1435,10 @@ html.locked .toast.show{transform:translate(-50%,0)}
     <div class="bscovers" id="bkCovers"></div>
     <div class="seg bkstat" id="bkStatus" role="group" aria-label="Shelf"><button type="button" data-v="done">Finished</button><button type="button" data-v="listening">Listening</button><button type="button" data-v="want">Want to listen</button></div>
     <p class="bkprog" id="bkProg"></p>
+    <button class="pillbtn bkagain" id="bkAgain" type="button" hidden>Listen again</button>
+    <div id="bkRateRow"><span class="flabel" id="bkRateL">Your rating</span><div class="stars" id="bkStars" role="group" aria-labelledby="bkRateL"></div></div>
+    <span class="flabel" id="bkFmtL">Format</span>
+    <div class="seg bkstat bkfmt" id="bkFmt" role="group" aria-labelledby="bkFmtL"><button type="button" data-v="audio">Audiobook</button><button type="button" data-v="print">Print</button><button type="button" data-v="ebook">Ebook</button></div>
     <label class="flabel" for="bkTitle">Title</label>
     <div class="field"><input id="bkTitle" autocapitalize="words" placeholder="Book title" autocomplete="off"></div>
     <label class="flabel" for="bkAuthor">Author</label>
@@ -1366,12 +1449,20 @@ html.locked .toast.show{transform:translate(-50%,0)}
     <div class="field"><input id="bkNum" type="number" inputmode="numeric" min="1" step="1" placeholder="Optional, e.g. 1"></div>
     <label class="flabel" for="bkGenre">Genre</label>
     <div class="field"><select class="genre" id="bkGenre"></select></div>
-    <label class="flabel" for="bkH">Length</label>
+    <div id="bkPagesRow" hidden><label class="flabel" for="bkPages">Pages</label>
+    <div class="field"><input id="bkPages" type="number" inputmode="numeric" min="1" step="1" placeholder="Optional, e.g. 320"></div></div>
+    <label class="flabel" for="bkH" id="bkHL">Length</label>
     <div class="field"><label><input id="bkH" type="number" inputmode="numeric" min="0" placeholder="0"><span>hours</span></label><label><input id="bkM" type="number" inputmode="numeric" min="0" max="59" placeholder="0" aria-label="Minutes"><span>min</span></label></div>
     <p class="bsest" id="bkEst" hidden></p>
+    <div id="bkSpeedRow"><label class="flabel" for="bkSpeed">Listening speed · optional</label>
+    <div class="field"><label><input id="bkSpeed" type="number" inputmode="decimal" min="0.5" max="4" step="0.05" placeholder="1.0"><span>× speed</span></label></div>
+    <p class="bsest" id="bkSpeedNote" hidden></p></div>
+    <div id="bkReadsRow" hidden><span class="flabel" id="bkReadsL">Times finished</span>
+    <div class="stepper" role="group" aria-labelledby="bkReadsL"><button type="button" id="bkReadsMinus" aria-label="One fewer">−</button><b id="bkReadsN" aria-live="polite">1</b><button type="button" id="bkReadsPlus" aria-label="One more">+</button></div>
+    <p class="bsest" id="bkReadsNote"></p></div>
     <div id="bkDateRow"><div class="flrow"><label class="flabel" for="bkDate">Finished</label><button class="linkmini" id="bkNoDate" type="button">No date</button></div>
     <div class="field"><input id="bkDate" type="date"></div></div>
-    <p class="note">Changing the length updates your lifetime total, rank and medals. Books without a date count toward your total but never toward streaks.</p>
+    <p class="note">Changing the length updates your lifetime total, rank and medals. Each time you finish a book, its full length counts again. Books without a date count toward your total but never toward streaks.</p>
     <button class="cta" id="bkSave">Save changes</button>
     <button class="ghost danger" id="bkDelete">Delete book</button>
   </div>
@@ -1481,17 +1572,19 @@ html.locked .toast.show{transform:translate(-50%,0)}
   };
   /* ---- state: everything the app shows comes from here. A new account starts at zero. ---- */
   const KEY="earmark.state.v1";
-  const APP_VERSION="0.19.0";   // shown in Settings > About with a Beta tag
+  const APP_VERSION="0.20.0";   // shown in Settings > About with a Beta tag
   /* ---- beta settings: fill these in ---- */
   const FEEDBACK_URL="https://docs.google.com/forms/d/e/1FAIpQLSd0juSwRwq8oNXawAh7rJ79hCi84N0al5oX6bwg_KqX-gkqEw/viewform";   // "Send feedback"
   const FINAL_SURVEY_URL="https://docs.google.com/forms/d/e/1FAIpQLSfLebyfyRnXDIu-X4ERDeldCd_olUcJBbSbxtkAN0O6HENCbA/viewform";   // Settings > Help > Final thoughts survey
   const TEST_END_DATE="2026-11-13";          // the last day of the beta (shown on the welcome page)
   const FOUNDING_CUTOFF_DATE="2026-12-31";   // Founding Listener goes to people whose first use is on or before this day
   const BACKUP_VERSION=1;   // the format of exported backups; restore reads this version and every one before it
-  const SETTINGS_DEFAULT={email:"",dailyGoalMin:30,weeklyGoalH:5,showGoals:true,streakMinMin:5,weekStart:"mon",timeFormat:"hm",reduceMotion:"system",chartStyle:"bars",bookGoal:24,restDays:true};
+  const SETTINGS_DEFAULT={email:"",dailyGoalMin:30,weeklyGoalH:5,showGoals:true,streakMinMin:5,weekStart:"mon",timeFormat:"hm",reduceMotion:"system",chartStyle:"bars",bookGoal:24,restDays:true,weekDaysGoal:5};   // dailyGoalMin: from before 0.20.0, no longer shown
   const fresh=()=>({v:1,onboarded:false,user:{name:""},total:0,todayH:0,weekH:0,monthH:0,lastMonthH:0,yearH:0,
     bestDayH:0,streak:0,bestStreak:0,lastLog:null,owl:false,byWeekday:[0,0,0,0,0,0,0],weekdayDays:[0,0,0,0,0,0,0],
     notes:[],books:[],past:[],keys:{day:"",week:"",month:"",year:""},
+    // days marked as read: {"2026-11-28": true}. Unmarking keeps the day as false, so the change syncs to other devices
+    readDays:{},
     createdAt:new Date().toISOString(),logDays:[],notesWritten:0,comeback:false,earlyBird:false,
     shelfView:"grid",shelfFilter:"all",shelfSort:"newest",shelfTab:"done",timer:null,timerUnlogged:null,
     // every logged listening session: {id, at (ISO time), d (local day), m (minutes), note}
@@ -1511,12 +1604,16 @@ html.locked .toast.show{transform:translate(-50%,0)}
   ST.books.forEach(b=>{ if(goodId(b.id)) return; const was=b.id; b.id=uid(); if(was!=null) ST.sessions.forEach(x=>{ if(x.book===was) x.book=b.id; }); });
   ST.sessions.forEach(x=>{ if(!goodId(x.id)) x.id=uid(); });
   ST.past.forEach(x=>{ if(!goodId(x.id)) x.id=uid(); });
-  if(!ST.firstUseAt) ST.firstUseAt=ST.createdAt;   // first use on this device: decides Founding Listener   // books saved before editing existed get an id
+  if(!ST.firstUseAt) ST.firstUseAt=ST.createdAt;
+  const isDayKey=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v);
+  if(!ST.readDays||typeof ST.readDays!=="object"||Array.isArray(ST.readDays)) ST.readDays={};
+  Object.keys(ST.readDays).forEach(d=>{ if(!isDayKey(d)||typeof ST.readDays[d]!=="boolean") delete ST.readDays[d]; });   // first use on this device: decides Founding Listener   // books saved before editing existed get an id
   const pad=n=>String(n).padStart(2,"0");
   const dayKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
   const futureDay=v=>!!v&&v>dayKey(new Date());   // a "finished" date after today: the date field's max is not enforced for typed dates or on every phone picker
   const parseDay=k=>{ const [y,m,d]=k.split("-").map(Number); return new Date(y,m-1,d); };
   const daysBetween=(a,b)=>Math.round((parseDay(b)-parseDay(a))/864e5);
+  const shiftDay=(k,n)=>{ const d=parseDay(k); d.setDate(d.getDate()+n); return dayKey(d); };
   // the week starts on Sunday or Monday, from Settings
   const weekKeyOf=d=>{ const st=ST.settings.weekStart==="sun"?0:1, w=new Date(d); w.setDate(d.getDate()-((d.getDay()-st+7)%7)); return dayKey(w); };
   const periodKeys=(d=new Date())=>({day:dayKey(d),week:weekKeyOf(d),month:`${d.getFullYear()}-${pad(d.getMonth()+1)}`,year:String(d.getFullYear())});
@@ -1784,11 +1881,24 @@ html.locked .toast.show{transform:translate(-50%,0)}
     const n=LIB.filter(isDone).length;
     $("#eTitle").textContent="You finished a book";
     $("#eMedal").innerHTML=`<div class="fincover">${coverHTML(b,true)}</div>`;
-    $("#eName").textContent=b.t; $("#eDesc").textContent=[b.author,`Book ${n.toLocaleString()} on your shelf`].filter(Boolean).join(" · ");
-    $("#eProg").innerHTML=""; $("#eLevels").innerHTML=""; $("#eBtns").style.display="none";
+    const times=timesDone(b); finBook=b;
+    $("#eName").textContent=b.t; $("#eDesc").textContent=[b.author,times>1?`Finished ${times} times`:`Book ${n.toLocaleString()} on your shelf`].filter(Boolean).join(" · ");
+    paintFinRate(); $("#eLevels").innerHTML=""; $("#eBtns").style.display="none";
     afterEarned=showPendingEarned;
     $("#earned").classList.add("open");
   }
+  let finBook=null;
+  function paintFinRate(){
+    const b=finBook; if(!b) return;
+    $("#eProg").innerHTML=`<div class="stars finstars" role="group" aria-label="Rate ${esc(b.t)}">${starButtons(b.rating||0)}</div>
+      <button class="seeall" type="button" id="eDays">Mark the days you ${fmtOf(b)==="audio"?"listened":"read"}</button>`;
+  }
+  $("#eProg").addEventListener("click",e=>{
+    const b=finBook; if(!b||shownMedal) return;
+    const x=e.target.closest("[data-r]");
+    if(x){ const r=+x.dataset.r; b.rating=b.rating===r?null:r; save(); paintFinRate(); if(current==="s-shelf") renderShelfAll(); return; }
+    if(e.target.closest("#eDays")){ afterEarned=null; closeEarned(); finBook=null; pendingEarned.length=0; go("s-days"); }
+  });
   document.addEventListener("click",e=>{
     const w=e.target.closest(".medalwrap, .nextup .card"); if(!w) return;
     const m=BY[w.dataset.id]; if(m) showMedal(m);
@@ -1829,17 +1939,39 @@ html.locked .toast.show{transform:translate(-50%,0)}
      its finish remainder (length minus the time logged to it, never below zero) is added to the
      lifetime total, rank and hour medals, but never to charts, streaks or today. Nothing counts twice. */
   const isDone=b=>!b.status||b.status==="done";
-  const progOf=b=>((D.bookMin&&D.bookMin[b.id])||0)/60;   // hours logged to this book
+  /* finishing a book more than once. reads: the finishes before the latest one, oldest first, [{d: the date or null,
+     m: minutes logged to the book by then}]. Listen again puts the finish on this list and moves the book back to
+     Listening. Each finish counts the book's length again, less the time logged to it during that read. */
+  const readsOf=b=>Array.isArray(b.reads)?b.reads.filter(r=>r&&typeof r==="object"):[];
+  const baseMinOf=b=>{ const r=readsOf(b); return r.length?Math.max(0,+r[r.length-1].m||0):0; };   // logged before this read began
+  const progOf=b=>Math.max(0,((D.bookMin&&D.bookMin[b.id])||0)-baseMinOf(b))/60;   // hours logged to this read of the book
   const remainderOf=b=>isDone(b)&&b.h>0?Math.max(0,b.h-progOf(b)):0;
+  const timesDone=b=>readsOf(b).length+(isDone(b)?1:0);
+  // each finish of a book, with the hours it adds: earlier reads, then the latest if it's finished now
+  function finishesOf(b,loggedMin){
+    const out=[], H=b.h>0?b.h:0; let prev=0;
+    readsOf(b).forEach(r=>{ const m=Math.max(prev,+r.m||0); out.push({b,d:isDayKey(r.d)?r.d:null,h:Math.max(0,H-(m-prev)/60),cur:false}); prev=m; });
+    if(isDone(b)) out.push({b,d:b.finished||null,h:Math.max(0,H-Math.max(0,(loggedMin||0)-prev)/60),cur:true});
+    return out;
+  }
+  const fmtOf=b=>b.fmt==="print"||b.fmt==="ebook"?b.fmt:"audio";
+  const READ_PAGES_PER_HOUR=40;   // reading a printed page takes about a minute and a half
   // shelf period by date finished; undated (backlog) books only appear under All
   const bucket=b=>{ if(!isDone(b)) return "open"; if(!b.finished) return "all"; const k=periodKeys(); return b.finished.slice(0,7)===k.month?"month":b.finished.slice(0,4)===k.year?"year":"all"; };
   const tsOf=b=>b.finished?parseDay(b.finished).getTime():null;
+  const cmpText=(a,b)=>String(a||"").localeCompare(String(b||""),undefined,{sensitivity:"base"});
+  const lastName=a=>{ const w=String(a||"").trim().split(/\s+/); return w[w.length-1]||""; };
   function sortBooks(list,mode){
     const by={
       newest:(a,b)=>((tsOf(b)??-Infinity)-(tsOf(a)??-Infinity))||(b.added||"").localeCompare(a.added||""),
       oldest:(a,b)=>((tsOf(a)??Infinity)-(tsOf(b)??Infinity))||(a.added||"").localeCompare(b.added||""),
       longest:(a,b)=>((b.h||0)-(a.h||0))||a.t.localeCompare(b.t),
-      title:(a,b)=>a.t.localeCompare(b.t,undefined,{sensitivity:"base"})
+      title:(a,b)=>a.t.localeCompare(b.t,undefined,{sensitivity:"base"}),
+      rating:(a,b)=>((b.rating||0)-(a.rating||0))||by.newest(a,b),
+      reads:(a,b)=>(timesDone(b)-timesDone(a))||by.newest(a,b),
+      // grouped: by series (in series order), or by author's surname; books with neither come last
+      series:(a,b)=>(!a.series-!b.series)||cmpText(a.series,b.series)||((a.num||1e9)-(b.num||1e9))||by.oldest(a,b),
+      author:(a,b)=>(!a.author-!b.author)||cmpText(lastName(a.author),lastName(b.author))||cmpText(a.author,b.author)||by.series(a,b)
     };
     return [...list].sort(by[mode]||by.newest);
   }
@@ -1942,7 +2074,20 @@ html.locked .toast.show{transform:translate(-50%,0)}
     if(!list.length){ $("#shelfAll").innerHTML=`<div class="card shelf-empty">${I.book}<p>Nothing finished ${f==="month"?"this month":"this year"} yet.</p><button type="button" id="showAllBooks">Show all books</button></div>`; $("#showAllBooks").onclick=()=>{ setShelfF("all"); renderShelfAll(); }; return; }
     $("#shelfAll").innerHTML=v==="grid"
       ? shelfGrid(list)
-      : `<div class="shelflist">${list.map(b=>`<button class="bookrow" data-book="${b.id}">${coverHTML(b,true)}<span class="meta"><b>${esc(b.t)}</b>${b.author?`<span class="au">${esc(b.author)}</span>`:""}<small>${[b.h!=null?hm(b.h):"",finishedLabel(b)].filter(Boolean).join(" · ")}</small></span>${I.chevR}</button>`).join("")}</div>`;
+      : shelfRows(list);
+    const grp=ST.shelfSort==="series"?"series":ST.shelfSort==="author"?"author":null;
+    if(grp){
+      // Series and Author: a heading for each, with its books under it
+      const groups=[]; let g=null;
+      list.forEach(b=>{ const name=(b[grp]||"").trim(), key=name.toLowerCase(); if(!g||g.key!==key){ g={key,name:name||(grp==="series"?"Not in a series":"No author"),books:[]}; groups.push(g); } g.books.push(b); });
+      $("#shelfAll").innerHTML=groups.map(x=>{ const h=x.books.reduce((t,b)=>t+(b.h||0),0);
+        return `<div class="shgroup"><b>${esc(x.name)}</b><small>${plural(x.books.length,"book","books")}${h?` · ${hm(h)}`:""}</small></div>${v==="grid"?shelfGrid(x.books):shelfRows(x.books,grp==="series")}`; }).join("");
+    }
+  }
+  const starText=r=>r>0?`<span class="rstars" aria-label="${r} star${r>1?"s":""}">${"★".repeat(r)}</span>`:"";
+  function shelfRows(list,num){
+    return `<div class="shelflist">${list.map(b=>{ const n=timesDone(b), bits=[num&&b.num?`Book ${b.num}`:"",b.h!=null?hm(b.h):"",n>1?`Finished ${n} times`:"",finishedLabel(b)].filter(Boolean).map(esc);
+      return `<button class="bookrow" data-book="${b.id}">${coverHTML(b,true)}<span class="meta"><b>${esc(b.t)}</b>${b.author?`<span class="au">${esc(b.author)}</span>`:""}<small>${[starText(b.rating||0),...bits].filter(Boolean).join(" · ")}</small></span>${I.chevR}</button>`; }).join("")}</div>`;
   }
   $$("#viewSeg button").forEach(b=>b.onclick=()=>{ ST.shelfView=b.dataset.view; save(); renderShelfAll(); });
   $("#shelfQ").addEventListener("input",()=>renderShelfAll());
@@ -1951,9 +2096,9 @@ html.locked .toast.show{transform:translate(-50%,0)}
   /* moving a book between shelves keeps the lifetime total right */
   function setStatus(b,to){
     if(to==="done"){ if(!isDone(b)) b.finished=b.finished||dayKey(new Date()); delete b.status; }
-    else { b.status=to; b.finished=null; }
+    else { if(to==="listening"&&b.status!=="listening") b.started=dayKey(new Date()); b.status=to; b.finished=null; }
   }
-  function finishBook(b){ setStatus(b,"done"); afterBooksChanged(); showFinished(b); }
+  function finishBook(b){ setStatus(b,"done"); if(b.finished===dayKey(new Date())) setRead(b.finished,true); afterBooksChanged(); showFinished(b); }
   document.addEventListener("click",e=>{
     const a=e.target.closest("[data-act]"); if(!a) return;
     const b=LIB.find(x=>x.id===a.dataset.id); if(!b) return;
@@ -1973,9 +2118,12 @@ html.locked .toast.show{transform:translate(-50%,0)}
     const H=b.h?Math.floor(b.h):0, Mi=b.h?Math.round((b.h-H)*60):0;
     $("#bkH").value=b.h?(Mi===60?H+1:H):""; $("#bkM").value=b.h?(Mi===60?0:Mi):"";
     $("#bkDate").value=b.finished||""; $("#bkDate").max=dayKey(new Date());
-    bkStat=isDone(b)?"done":b.status; showBkStat();
+    bkStat=isDone(b)?"done":b.status; bkAgain=false; bkExtra=readsOf(b).length; bkRating=b.rating||0; bkFmtV=fmtOf(b); bkLenEst=false;
+    $("#bkPages").value=b.pages||""; $("#bkSpeed").value=b.speed||"";
+    showBkStat(); showStars(); showBkFmt();
     newCover=undefined; showBkCover(b.cover); $("#bkCovers").innerHTML=""; $("#bkCoverMsg").textContent="";
-    $("#bkEst").hidden=!b.hEst; $("#bkEst").textContent=b.hEst&&(b.words||b.pages)?`Length is an estimate from ${b.words?b.words.toLocaleString()+" words":b.pages.toLocaleString()+" pages"}. Change it if you know the runtime.`:"Length is an estimate. Change it if you know the runtime.";
+    $("#bkEst").hidden=!b.hEst; $("#bkEst").textContent=b.hEst&&fmtOf(b)!=="audio"&&b.pages?`Hours are an estimate from ${b.pages.toLocaleString()} pages, at ${READ_PAGES_PER_HOUR} pages an hour. Change them if you know how long it took.`:b.hEst&&(b.words||b.pages)?`Length is an estimate from ${b.words?b.words.toLocaleString()+" words":b.pages.toLocaleString()+" pages"}. Change it if you know the runtime.`:"Length is an estimate. Change it if you know the runtime.";
+    bkSpeedHint();
     openPanel($("#bookSheet"));
   }
   $("#bkNoDate").onclick=()=>{ $("#bkDate").value=""; };
@@ -1983,9 +2131,58 @@ html.locked .toast.show{transform:translate(-50%,0)}
   function showBkStat(){
     $$("#bkStatus button").forEach(x=>{ const on=x.dataset.v===bkStat; x.classList.toggle("on",on); x.setAttribute("aria-pressed",on); });
     $("#bkDateRow").hidden=bkStat!=="done";
-    const p=editing?progOf(editing):0; $("#bkProg").textContent=editing&&(bkStat==="listening"||p>0)?`Listened so far: ${editing.h>0?`${hm(p)} of ${hm(editing.h)}`:hm(p)}`:"";
+    const p=editing?progOf(editing):0, again=bkAgain&&bkStat!=="done";
+    $("#bkProg").textContent=again?`Your earlier finish stays counted. Save to move it to ${bkStat==="want"?"Want to listen":"Listening"}.`:editing&&(bkStat==="listening"||p>0)?`Listened so far: ${editing.h>0?`${hm(p)} of ${hm(editing.h)}`:hm(p)}`:"";
+    $("#bkAgain").hidden=!(editing&&isDone(editing)&&bkStat==="done");
+    showReads();
   }
-  $$("#bkStatus button").forEach(x=>x.onclick=()=>{ bkStat=x.dataset.v; showBkStat(); });
+  $$("#bkStatus button").forEach(x=>x.onclick=()=>{ bkStat=x.dataset.v; if(bkStat==="done") bkAgain=false; showBkStat(); });
+  /* Listen again: the finish it has is kept as an earlier read, and the book goes back to Listening on Save */
+  let bkAgain=false, bkExtra=0, bkRating=0, bkFmtV="audio", bkLenEst=false;
+  $("#bkAgain").onclick=()=>{ bkAgain=true; bkStat="listening"; showBkStat(); };
+  // times finished: earlier reads can be added (a book finished before Earmark) or taken off
+  function showReads(){
+    const b=editing; if(!b) return;
+    const n=bkExtra+(bkAgain&&bkStat!=="done"?1:0)+(bkStat==="done"?1:0);
+    $("#bkReadsRow").hidden=!(bkStat==="done"||bkExtra>0||bkAgain);
+    $("#bkReadsN").textContent=n; $("#bkReadsMinus").disabled=bkExtra<=0; $("#bkReadsPlus").disabled=bkExtra>=99;
+    $("#bkReadsNote").textContent=n>1?`Its length counts ${n} times toward your total.`:"Finished it before? Add each time, and its length counts again.";
+  }
+  $("#bkReadsMinus").onclick=()=>{ if(bkExtra>0){ bkExtra--; showReads(); } };
+  $("#bkReadsPlus").onclick=()=>{ if(bkExtra<99){ bkExtra++; showReads(); } };
+  // rating: one to five stars, or none
+  const STAR=`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3.2 2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.4 2.85 1-6L3.3 9.6l6-.9z"/></svg>`;
+  const starButtons=r=>[1,2,3,4,5].map(i=>`<button type="button" data-r="${i}" class="${i<=r?"on":""}" aria-label="${i} star${i>1?"s":""}" aria-pressed="${i===r}">${STAR}</button>`).join("");
+  function showStars(){ $("#bkStars").innerHTML=starButtons(bkRating)+`<button type="button" class="clr" data-r="0"${bkRating?"":" hidden"}>Clear</button>`; }
+  $("#bkStars").addEventListener("click",e=>{ const x=e.target.closest("[data-r]"); if(!x) return; bkRating=+x.dataset.r; showStars(); });
+  // format: audiobook (the default), print or ebook. Print and ebook take pages, and hours are optional
+  function setBkLen(h){ const H=h>0?Math.floor(h):0, Mi=h>0?Math.round((h-H)*60):0; $("#bkH").value=h>0?(Mi===60?H+1:H):""; $("#bkM").value=h>0?(Mi===60?0:Mi):""; }
+  function showBkFmt(){
+    $$("#bkFmt button").forEach(x=>{ const on=x.dataset.v===bkFmtV; x.classList.toggle("on",on); x.setAttribute("aria-pressed",on); });
+    const audio=bkFmtV==="audio";
+    $("#bkPagesRow").hidden=audio; $("#bkSpeedRow").hidden=!audio;
+    $("#bkHL").textContent=audio?"Length":"Hours it took · optional";
+    $("#bkAgain").textContent=audio?"Listen again":"Read again";
+    bkSpeedHint();
+  }
+  $$("#bkFmt button").forEach(x=>x.onclick=()=>{
+    bkFmtV=x.dataset.v; const b=editing;
+    // an estimated length follows the format: pages read at 40 an hour, or listened at 22
+    if(b&&(b.hEst||bkLenEst)){ const p=parseInt($("#bkPages").value,10)||b.pages||0; if(p>0){ $("#bkPages").value=p; setBkLen(p/(bkFmtV==="audio"?PAGES_PER_HOUR:READ_PAGES_PER_HOUR)); bkLenEst=true;
+      $("#bkEst").hidden=false; $("#bkEst").textContent=bkFmtV==="audio"?`Length is an estimate from ${p.toLocaleString()} pages. Change it if you know the runtime.`:`Hours are an estimate from ${p.toLocaleString()} pages, at ${READ_PAGES_PER_HOUR} pages an hour. Change them if you know how long it took.`; } }
+    showBkFmt();
+  });
+  $("#bkPages").addEventListener("input",()=>{
+    const p=parseInt($("#bkPages").value,10), typed=(parseInt($("#bkH").value,10)||0)+(parseInt($("#bkM").value,10)||0)>0;
+    if(p>0&&(!typed||bkLenEst)){ setBkLen(p/READ_PAGES_PER_HOUR); bkLenEst=true; $("#bkEst").hidden=false; $("#bkEst").textContent=`Hours are an estimate from ${p.toLocaleString()} pages, at ${READ_PAGES_PER_HOUR} pages an hour. Change them if you know how long it took.`; }
+  });
+  // speed changes nothing in the totals: the book counts its full length
+  function bkSpeedHint(){
+    const sp=parseFloat($("#bkSpeed").value), H=(parseInt($("#bkH").value,10)||0)+(parseInt($("#bkM").value,10)||0)/60, el=$("#bkSpeedNote");
+    el.hidden=!(bkFmtV==="audio"&&sp>0&&Math.abs(sp-1)>.001&&H>0);
+    if(!el.hidden) el.textContent=`It counts as the full ${hm(H)}. At ${+sp.toFixed(2)}× that was about ${hm(H/sp)} of your time.`;
+  }
+  $("#bkSpeed").addEventListener("input",bkSpeedHint);
   // "Find cover": books typed in by hand can pick up a real cover
   let newCover, coverHits=[];   // newCover: undefined = unchanged, null = removed
   function showBkCover(url){ $("#bkCoverPrev").innerHTML=coverHTML({...editing,t:$("#bkTitle").value||editing.t,cover:url,h:null,author:null},true); $("#bkNoCover").hidden=!url; }
@@ -2009,21 +2206,34 @@ html.locked .toast.show{transform:translate(-50%,0)}
   };
   $("#bkCovers").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; $$("#bkCovers button").forEach(x=>x.classList.toggle("on",x===b)); newCover=coverHits[+b.dataset.i].cover; showBkCover(newCover); });
   $("#bkNoCover").onclick=()=>{ newCover=null; $$("#bkCovers button").forEach(x=>x.classList.remove("on")); showBkCover(null); };
-  $("#bkH").addEventListener("input",()=>{ $("#bkEst").hidden=true; }); $("#bkM").addEventListener("input",()=>{ $("#bkEst").hidden=true; });
+  $("#bkH").addEventListener("input",()=>{ $("#bkEst").hidden=true; bkLenEst=false; bkSpeedHint(); }); $("#bkM").addEventListener("input",()=>{ $("#bkEst").hidden=true; bkLenEst=false; bkSpeedHint(); });
   function afterBooksChanged(){ pruneCovers(); derive(); save(); renderHero(); renderGoals(); renderNow(); renderShelf(shelfMode); renderShelfAll(); recomputeMedals(); renderInsights(); }
   $("#bkSave").onclick=()=>{
     const b=editing; if(!b) return;
     const t=titleCase($("#bkTitle").value); if(!t){ $("#bkTitle").focus(); toast("A book needs a title"); return; }
     if(bkStat==="done"&&futureDay($("#bkDate").value)){ $("#bkDate").focus(); toast("The finish date can't be in the future"); return; }
     const H=Math.max(0,parseInt($("#bkH").value,10)||0), Mi=Math.max(0,parseInt($("#bkM").value,10)||0);   // 75 minutes carries into the hours
-    const len=H+Mi/60, h=len>0?len:null;
-    const before=ST.total, lenChanged=Math.abs((h||0)-(b.h||0))>1e-9, wasOpen=!isDone(b), wasStatus=isDone(b)?"done":b.status;
+    const len=H+Mi/60, pages=parseInt($("#bkPages").value,10);
+    let h=len>0?len:null, est=bkLenEst&&h!=null;
+    if(h==null&&bkFmtV!=="audio"&&pages>0){ h=Math.round(pages/READ_PAGES_PER_HOUR*60)/60; est=true; }   // print with pages only: an estimate
+    const before=ST.total, lenChanged=Math.abs((h||0)-(b.h||0))>1e-9, wasOpen=!isDone(b), wasFin=b.finished||null, wasStatus=isDone(b)?"done":b.status;
     b.t=t; b.author=titleCase($("#bkAuthor").value)||null; b.series=titleCase($("#bkSeries").value)||null;
     const num=parseInt($("#bkNum").value,10); b.num=num>0?num:null; b.genre=$("#bkGenre").value||null; b.h=h;
-    if(bkStat==="done"){ delete b.status; b.finished=$("#bkDate").value||(wasOpen?dayKey(new Date()):null); }   // blank date = backlog: counts toward totals, never toward streaks
-    else { b.status=bkStat; b.finished=null; }
+    if(bkStat==="done"){ delete b.status; b.finished=$("#bkDate").value||(wasOpen?dayKey(new Date()):null); if(wasOpen&&b.finished===dayKey(new Date())) setRead(b.finished,true); }   // blank date = backlog: counts toward totals, never toward streaks
+    else { if(bkStat==="listening"&&b.status!=="listening") b.started=dayKey(new Date()); b.status=bkStat; b.finished=null; }
     if(newCover!==undefined){ b.cover=newCover||null; saveCover(b.cover); }
-    if(lenChanged) b.hEst=false;
+    if(est) b.hEst=true; else if(lenChanged) b.hEst=false;
+    b.fmt=bkFmtV==="audio"?null:bkFmtV;
+    if(bkFmtV!=="audio") b.pages=pages>0?pages:null; else if(pages>0) b.pages=pages;
+    const sp=parseFloat($("#bkSpeed").value); b.speed=bkFmtV==="audio"&&sp>=.5&&sp<=4&&Math.abs(sp-1)>.001?Math.round(sp*100)/100:null;
+    b.rating=bkRating>0?bkRating:null;
+    // times finished: earlier reads added (undated) or taken off (undated ones first); Listen again keeps this finish
+    const R=readsOf(b).slice();
+    for(let i=R.length-1;i>=0&&R.length>bkExtra;i--) if(!R[i].d) R.splice(i,1);
+    while(R.length>bkExtra) R.pop();
+    while(R.length<bkExtra) R.unshift({d:null,m:0});
+    if(bkAgain&&bkStat!=="done"&&!wasOpen) R.push({d:wasFin,m:(D.bookMin&&D.bookMin[b.id])||0});
+    if(R.length) b.reads=R; else delete b.reads;
     closePanel(); afterBooksChanged();   // recalculates the finish remainder and the total
     const nowStatus=isDone(b)?"done":b.status; if(nowStatus!=="want"&&nowStatus!==wasStatus) offerWantDup(b);   // started or finished here
     const delta=ST.total-before;
@@ -2242,6 +2452,9 @@ html.locked .toast.show{transform:translate(-50%,0)}
   }
   function addBook(title,hours,genre,author,finished,extra={}){
     const entry=Object.assign({id:uid(),t:title,author:author||null,series:null,h:hours,c:CLOTH[clothN++%CLOTH.length],added:new Date().toISOString(),finished:finished||null,ph:true,genre:genre||null},extra);
+    const td=dayKey(new Date());
+    if(entry.status==="listening") entry.started=td;
+    if(isDone(entry)&&entry.finished===td) setRead(td,true);   // finished today: today counts as a day read
     if(!extra.src) rememberBooks([entry],"manual");   // typed in (search results are already in the table)
     saveCover(entry.cover);
     LIB.unshift(entry);               // newest book sits first on the shelf
@@ -2325,9 +2538,11 @@ html.locked .toast.show{transform:translate(-50%,0)}
       const ap=dayAmPm[x.d]=dayAmPm[x.d]||{}; if(h<7) ap.am=1; if(h>=22) ap.pm=1;
       if(x.note) (notesByDay[x.d]=notesByDay[x.d]||[]).push({t:x.note,m:x.m});
     }
-    const listen=new Set([...Object.keys(dayMin),...L.days]);
-    const qual=new Set([...Object.keys(dayMin).filter(d=>dayMin[d]>=minQ),...L.days]);   // days that count toward a streak
     const today=dayKey(new Date()), yd=new Date(); yd.setDate(yd.getDate()-1);
+    // a day marked as read counts the same as a day with enough listening logged (never a day after today)
+    const marked=Object.keys(ST.readDays||{}).filter(d=>ST.readDays[d]===true&&isDayKey(d)&&d<=today);
+    const listen=new Set([...Object.keys(dayMin),...L.days,...marked]);
+    const qual=new Set([...Object.keys(dayMin).filter(d=>dayMin[d]>=minQ),...L.days,...marked]);   // days that count toward a streak
     const runOf=set=>{ const a=[...set].sort(); let best=0,cur=0,prev=null; a.forEach(d=>{ cur=prev&&daysBetween(prev,d)===1?cur+1:1; best=Math.max(best,cur); prev=d; }); return best; };
     let streak=0, restBest=0, restBank=0; const restUsed=[];
     if(ST.settings.restDays&&qual.size){
@@ -2370,10 +2585,24 @@ html.locked .toast.show{transform:translate(-50%,0)}
     // personal bests: each week or month that topped every one before it
     const beats=map=>{ let best=0,n=0; Object.keys(map).sort().forEach(key=>{ const v=map[key]; if(best>0&&v>best) n++; best=Math.max(best,v); }); return n; };
     const years=new Set(Object.keys(seasonH).map(key=>key.replace(/\D/g,"")));
-    // chart data: logged listening, plus finished books with hours on the day they were finished
+    // chart data: logged listening, plus finished books' hours on the days they were read
     const cDay={}, cWeek={}, cMonth={}, cYear={};
     Object.entries(dayMin).forEach(([d,m])=>{ cDay[d]=m/60; });
     const bookMin={}; ST.sessions.forEach(x=>{ if(x.book) bookMin[x.book]=(bookMin[x.book]||0)+x.m; });
+    /* a finished book's hours (its length less the time logged to it) are shared evenly across the days marked or
+       logged while it was read: from the day it was started, or else the day after the finish before it, to the day it
+       was finished, 90 days at most. With no such days it counts toward the lifetime total only, as before. Medals that
+       look at a single day, week or month count logged time only. */
+    const bookDay={}, readList=[...listen].sort(), finDates=[...new Set(LIB.flatMap(b=>finishesOf(b,0).map(f=>f.d)).filter(Boolean))].sort();
+    LIB.forEach(b=>finishesOf(b,bookMin[b.id]).forEach(f=>{
+      if(!f.d||!(f.h>0)||f.d>today) return;
+      const lim=shiftDay(f.d,-89), before=finDates.filter(x=>x<f.d).pop();
+      let from=f.cur&&isDayKey(b.started)&&b.started<=f.d?b.started:before?shiftDay(before,1):lim;
+      if(from<lim) from=lim;
+      const span=readList.filter(x=>x>=from&&x<=f.d); if(!span.length) return;
+      span.forEach(x=>{ bookDay[x]=(bookDay[x]||0)+f.h/span.length; });
+    }));
+    Object.entries(bookDay).forEach(([d,h])=>{ cDay[d]=(cDay[d]||0)+h; });
     Object.entries(cDay).forEach(([d,h])=>{ const wk=weekKeyOf(parseDay(d)), mk=d.slice(0,7), y=d.slice(0,4); cWeek[wk]=(cWeek[wk]||0)+h; cMonth[mk]=(cMonth[mk]||0)+h; cYear[y]=(cYear[y]||0)+h; });
     const cKeys=Object.keys(cDay).filter(d=>cDay[d]>0).sort();
     // lifetime total = listening from before the session log + logged sessions + past hours + finish remainders
@@ -2382,8 +2611,11 @@ html.locked .toast.show{transform:translate(-50%,0)}
       const oldBooks=LIB.reduce((t,b)=>t+(isDone(b)&&!b.logged&&b.h>0?b.h:0),0);
       ST.totalBase=Math.max(0,(+ST.total||0)-sessH-pastH-oldBooks);
     }
-    ST.total=ST.totalBase+sessH+pastH+LIB.reduce((t,b)=>t+(isDone(b)&&b.h>0?Math.max(0,b.h-(bookMin[b.id]||0)/60):0),0);
-    D={listen,dayMin,notesByDay,bookMin,restBank,restUsed,cDay,cWeek,cMonth,cYear,cFirst:cKeys[0]||null,cDays:cKeys.length,
+    ST.total=ST.totalBase+sessH+pastH+LIB.reduce((t,b)=>t+finishesOf(b,bookMin[b.id]).reduce((s,f)=>s+f.h,0),0);   // every finish counts
+    D={listen,qual,marked:new Set(marked),dayMin,notesByDay,bookMin,bookDay,restBank,restUsed,cDay,cWeek,cMonth,cYear,cFirst:cKeys[0]||null,cDays:cKeys.length,
+      // Home's numbers: this week's days read, and hours including finished books
+      weekDays:[...qual].filter(d=>d>=k.week&&d<=today).length,
+      viewWeek:(cWeek[k.week]||0)+carry("week",k.week),viewMonth:(cMonth[k.month]||0)+carry("month",k.month),viewYear:(cYear[k.year]||0)+carry("year",k.year),
       run60:runOf(new Set(Object.keys(dayMin).filter(d=>dayMin[d]>=60))),
       bestWeekH:Math.max(0,...Object.values(weekMin))/60, bestMonthH:Math.max(0,...Object.values(monthMin))/60, pbs:beats(weekMin)+beats(monthMin),
       pweeks:Object.values(wkC).filter(n=>n>=7).length,
@@ -2423,7 +2655,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
       topSeries:maxOf(ser),nSeries:Object.keys(ser).length,topAuthor:maxOf(aut),nAuthors:Object.keys(aut).length,
       nGenres:new Set(LIB.map(b=>b.genre).filter(g=>GENRE_KEYS.has(g))).size,balanced:Object.values(kinds).filter(x=>x.f&&x.n).length,
       years:(Date.now()-new Date(ST.createdAt))/(365.2425*864e5),notes:ST.notesWritten,shares:ST.shares,
-      firstLog:ST.sessions.length>0||ST.legacy.days.length>0,importer:ST.past.length>0,undated,stocker:undated>=10,
+      firstLog:ST.sessions.length>0||ST.legacy.days.length>0||D.marked.size>0,importer:ST.past.length>0,undated,stocker:undated>=10,
       newYear:days.some(d=>d.endsWith("-01-01")),holiday:days.some(d=>d.endsWith("-12-25")),leap:days.some(d=>d.endsWith("-02-29")),
       comeback:!!ST.comeback,founding:!FOUNDING_CUTOFF_DATE||dayKey(new Date(ST.firstUseAt))<=FOUNDING_CUTOFF_DATE,wrap:!!ST.yearReviewViewed,
       answer:ST.sessions.some(x=>x.m===42&&!x.part),onTime:ST.sessions.some(x=>x.m===60&&!x.part),bookends:Object.values(firstLast).some(f=>f.a&&f.z),nightDay:D.nightDay};
@@ -2472,6 +2704,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
     if(id==="s-shelf") renderShelfAll();
     if(id==="s-add"&&anim==="in-fwd") setAddAs(hist[hist.length-1]==="s-shelf"?(ST.shelfTab||"done"):"done");   // adding from a shelf adds to that shelf
     if(id==="s-settings") renderSettings();
+    if(id==="s-days"){ if(anim==="in-fwd") CAL.off=0; renderDays(); }
     if(id==="s-help") renderHelp();
     if(id==="s-welcome") renderWelcome();
     // medals waiting behind the Welcome page show once it closes, however it's closed (but not over an import
@@ -2624,14 +2857,78 @@ html.locked .toast.show{transform:translate(-50%,0)}
   $$("[data-back]").forEach(b=>b.onclick=showMenu);
   const REST_IC=`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 15A8 8 0 0 1 9 4a8 8 0 1 0 11 11z"/></svg>`;
   /* goals on Home */
+  const CHECK=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`;
   function renderGoals(){
+    renderWeek();
     const g=$("#goals"), S=ST.settings; g.hidden=!S.showGoals; renderBookGoal(); if(!S.showGoals) return;
-    const dm=Math.round(ST.todayH*60), dg=Math.max(1,+S.dailyGoalMin||30), wg=Math.max(.5,+S.weeklyGoalH||5);
-    const dayMet=dm>=dg, weekMet=ST.weekH>=wg;
-    $("#gDay").textContent=dayMet?`Goal met · ${dm} min`:`${dm} of ${dg} min`; $("#gDay").classList.toggle("met",dayMet);
-    $("#gWeek").textContent=weekMet?`Goal met · ${hm(ST.weekH)}`:`${hm(ST.weekH)} of ${hm(wg)}`; $("#gWeek").classList.toggle("met",weekMet);
-    $("#gDayBar").style.width=`${Math.min(100,dm/dg*100)}%`; $("#gWeekBar").style.width=`${Math.min(100,ST.weekH/wg*100)}%`;
+    const wh=D.viewWeek||0, wg=Math.max(.5,+S.weeklyGoalH||5), weekMet=wh>=wg;
+    $("#gWeek").textContent=weekMet?`Goal met · ${hm(wh)}`:`${hm(wh)} of ${hm(wg)}`; $("#gWeek").classList.toggle("met",weekMet);
+    $("#gWeekBar").style.width=`${Math.min(100,wh/wg*100)}%`;
   }
+  /* this week on Home: one circle a day, tap to mark a day read (or unmark it) */
+  function renderWeek(){
+    const td=dayKey(new Date()), start=periodKeys().week, S=ST.settings, goal=Math.min(7,Math.max(1,parseInt(S.weekDaysGoal,10)||5)), n=D.weekDays||0;
+    let g="";
+    for(let i=0;i<7;i++){
+      const k=shiftDay(start,i), dt=parseDay(k), fut=k>td, on=D.qual.has(k), rest=!on&&(D.restUsed||[]).includes(k);
+      const label=fmtD(dt,{weekday:"long",month:"short",day:"numeric"})+(on?", read":rest?", rest day used":"");
+      g+=`<button type="button" class="wkday${on?" on":""}${k===td?" today":""}${rest?" rest":""}" data-d="${k}"${fut?" disabled":""} aria-pressed="${on}" aria-label="${esc(label)}"><span aria-hidden="true">${fmtD(dt,{weekday:"narrow"})}</span><i aria-hidden="true">${on?CHECK:rest?REST_IC:dt.getDate()}</i></button>`;
+    }
+    $("#wkStrip").innerHTML=g;
+    const met=S.showGoals&&n>=goal;
+    $("#gDays").textContent=!S.showGoals?plural(n,"day","days"):met?`Goal met · ${plural(n,"day","days")}`:`${n} of ${goal} days`;
+    $("#gDays").classList.toggle("met",met);
+  }
+  $("#wkStrip").addEventListener("click",e=>{ const x=e.target.closest("[data-d]"); if(x&&!x.disabled) toggleRead(x.dataset.d); });
+  /* days read: a day marked here counts the same as a day with enough time logged. Unmarking keeps the day as
+     false (never deleted) so the change reaches other devices */
+  const minQNow=()=>Math.max(1,parseInt(ST.settings.streakMinMin,10)||5);
+  function setRead(d,on){
+    if(!isDayKey(d)||d>dayKey(new Date())) return false;
+    if(on){ if(ST.readDays[d]===true) return false; ST.readDays[d]=true; return true; }
+    if(ST.readDays[d]!==true) return false; ST.readDays[d]=false; return true;
+  }
+  // a day with logged time over the minimum (or from before the log) counts already, whatever is marked
+  const loggedCounts=d=>((D.dayMin||{})[d]||0)>=minQNow()||(ST.legacy.days||[]).includes(d);
+  function toggleRead(d){
+    const td=dayKey(new Date()); if(!isDayKey(d)||d>td) return;
+    if(ST.readDays[d]!==true&&loggedCounts(d)){ toast(`${cap(dayWord([d]))} already counts from the time you logged`); return; }
+    const on=ST.readDays[d]!==true; setRead(d,on); afterRead();
+    const st=ST.streak>1?`. Streak: ${plural(ST.streak,"day","days")}`:"";
+    toast(on?`Marked ${dayWord([d])}${st}`:loggedCounts(d)?`${cap(dayWord([d]))} still counts from the time you logged`:`${cap(dayWord([d]))} unmarked`);
+  }
+  function afterRead(){
+    derive(); save(); renderHero(); renderGoals(); recomputeMedals(); renderInsights();
+    if(current==="s-days") renderDays();
+    if(current==="s-stats") renderStats(false);
+    showPendingEarned();
+  }
+  $("#readToday").onclick=()=>toggleRead(dayKey(new Date()));
+  /* Days you read: a month at a time, back a year */
+  const CAL={off:0};
+  function renderDays(){
+    const now=new Date(), td=dayKey(now), ws=ST.settings.weekStart==="sun"?0:1;
+    const m0=new Date(now.getFullYear(),now.getMonth()-CAL.off,1), dim=new Date(m0.getFullYear(),m0.getMonth()+1,0).getDate(), mk=dayKey(m0).slice(0,7);
+    $("#calMonth").textContent=fmtD(m0,CAL.off>0&&m0.getFullYear()!==now.getFullYear()?{month:"long",year:"numeric"}:{month:"long"});
+    $("#calPrev").disabled=CAL.off>=12; $("#calNext").disabled=CAL.off<=0;
+    const lead=(m0.getDay()-ws+7)%7, dm=D.dayMin||{};
+    let g="", n=0;
+    for(let c=0;c<7;c++) g+=`<span class="hd" aria-hidden="true">${fmtD(new Date(2023,0,1+(ws+c)%7),{weekday:"narrow"})}</span>`;   // Jan 1 2023 was a Sunday
+    for(let i=0;i<lead;i++) g+=`<span aria-hidden="true"></span>`;
+    for(let i=1;i<=dim;i++){
+      const k=`${mk}-${pad(i)}`, fut=k>td, on=D.qual.has(k), lg=(dm[k]||0)>0;
+      if(on) n++;
+      const label=fmtD(parseDay(k),{weekday:"long",month:"long",day:"numeric"})+(on?", read":"")+(lg?`, ${hm(dm[k]/60)} logged`:"");
+      g+=`<button type="button" class="calday${on?" on":""}${lg?" logged":""}${k===td?" today":""}" data-d="${k}"${fut?" disabled":""} aria-pressed="${on}" aria-label="${esc(label)}">${i}</button>`;
+    }
+    $("#calGrid").innerHTML=g;
+    const h=(D.cMonth||{})[mk]||0, mn=fmtD(m0,{month:"long"});
+    $("#calSum").textContent=n?`${plural(n,"day","days")} read in ${mn}${h>0?` · ${hm(h)}`:""}`:CAL.off?`No days marked in ${mn}`:"Tap the days you read or listened";
+  }
+  $("#calPrev").onclick=()=>{ if(CAL.off<12){ CAL.off++; renderDays(); } };
+  $("#calNext").onclick=()=>{ if(CAL.off>0){ CAL.off--; renderDays(); } };
+  $("#calGrid").addEventListener("click",e=>{ const x=e.target.closest("[data-d]"); if(x&&!x.disabled) toggleRead(x.dataset.d); });
+  $("#optDays").onclick=()=>{ closeSheet(); go("s-days"); };
   // "9 of 24 books this year": a ring, and a gentle note when ahead of pace (never a "behind")
   function renderBookGoal(){
     const goal=Math.max(0,parseInt(ST.settings.bookGoal,10)||0), el=$("#bookGoal");
@@ -2647,7 +2944,11 @@ html.locked .toast.show{transform:translate(-50%,0)}
   /* hero + rank card, all from state */
   function renderHero(){
     $("#heroNum").textContent=fmtN(ST.total).toLocaleString();
-    $("#t1").textContent=ST.todayH?hm(ST.todayH):"0h"; $("#t2").textContent=fmtN(ST.weekH); $("#t3").textContent=fmtN(ST.monthH);
+    const wd=D.weekDays||0; $("#t1").textContent=wd; $("#t1s").textContent=wd===1?"day this week":"days this week";
+    $("#t2").textContent=fmtN(D.viewWeek||0); $("#t3").textContent=fmtN(D.viewMonth||0);
+    const td=dayKey(new Date()), onT=D.qual.has(td), byLog=onT&&ST.readDays[td]!==true, rt=$("#readToday");
+    rt.classList.toggle("on",onT); rt.setAttribute("aria-pressed",onT);
+    rt.innerHTML=onT?`${CHECK}<span>${byLog?"Today counts":"You read today"}</span>`:"<span>I read today</span>";
     // streak: the badge colour follows the streak tier the current streak has reached
     $("#streakNum").textContent=ST.streak;
     // bronze at 3 days, silver at 7, gold at 30, platinum at 100, diamond at 365, and on up the ladder
@@ -2774,8 +3075,8 @@ html.locked .toast.show{transform:translate(-50%,0)}
   const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
   const INSIGHTS=[
     /* starter lines for a brand-new account */
-    ()=>ST.total===0&&{ic:I.star,b:"Your first 25 hours earn Bronze",s:"Log a session with the + button, or add hours from the past."},
-    ()=>ST.streak===0&&ST.total>0&&{ic:I.flame,b:"Start a streak today",s:"Any listening logged today counts as day one."},
+    ()=>ST.total===0&&{ic:I.star,b:"Your first 25 hours earn Bronze",s:"Finish a book and its hours count. Add one with the + button."},
+    ()=>ST.streak===0&&ST.total>0&&{ic:I.flame,b:"Start a streak today",s:"Tap I read today and it's day one."},
     ()=>!LIB.some(isDone)&&{ic:I.book,b:"Your shelf is waiting",s:"Add a book you've finished and it goes straight on the shelf."},
     /* lines that need some history */
     ()=>ST.monthH>ST.lastMonthH&&ST.lastMonthH>0&&{ic:I.up,b:"You're listening more than last month",s:`Already up ${hm(ST.monthH-ST.lastMonthH)} this month.`},
@@ -2788,7 +3089,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
           return {ic:I.cal,b:`${DAYS[i]}s are your biggest listening day`,s:`About ${hm(w[i])} on a typical ${DAYS[i]}.`}; },
     ()=>{ const b=LIB.filter(x=>bucket(x)==="month"); if(!b.length) return null;
           return {ic:I.book,b:`${b.length} book${b.length>1?"s":""} finished this month`,s:esc(b.slice(0,3).map(x=>x.t).join(", "))+(b.length>3?"…":"")}; },
-    ()=>ST.yearH>0&&{ic:I.cal,b:`${fmtN(ST.yearH).toLocaleString()} hours this year`,s:"Tap Today, This week or This month above to see your trends."},
+    ()=>D.viewYear>0&&{ic:I.cal,b:`${fmtN(D.viewYear).toLocaleString()} hours this year`,s:"Tap This week or This month above to see your trends."},
     ()=>{ const g=BY.gexp, n=new Set(LIB.filter(isDone).map(b=>b.genre).filter(Boolean)).size, nx=g.levels[g.lv]; return n>=3&&{ic:I.globe,b:`${n} genres on your shelf`,s:nx?`Genre Explorer reaches ${lvName(g,g.lv+1)} at ${nx.req.toLowerCase()}.`:"Every genre sampled. Omnivore."}; },
     ()=>ST.todayH>0&&{ic:I.bolt,b:`${hm(ST.todayH)} in today already`,s:"Every minute counts toward your streak."}
   ];
@@ -2862,8 +3163,33 @@ html.locked .toast.show{transform:translate(-50%,0)}
     for(let i=0;i<n-1;i++){ const h=dx[i]/3; d+=`C${f(p[i][0]+h)},${f(p[i][1]+t[i]*h)} ${f(p[i+1][0]-h)},${f(p[i+1][1]-t[i+1]*h)} ${f(p[i+1][0])},${f(p[i+1][1])}`; }
     return d;
   }
+  /* books finished each month (rereads too), days read this year and your average rating */
+  function renderStatBooks(){
+    const el=$("#stBooks"), now=new Date(), y=String(now.getFullYear()), mk=dayKey(now).slice(0,7);
+    const fins=LIB.flatMap(b=>finishesOf(b,0)).filter(f=>f.d);
+    const daysYr=[...D.qual].filter(d=>d.startsWith(y)).length;
+    if(!fins.length&&!daysYr){ el.innerHTML=""; return; }
+    const yr=fins.filter(f=>f.d.startsWith(y)).length, mo=fins.filter(f=>f.d.startsWith(mk)).length;
+    const rated=LIB.filter(b=>b.rating>0), avg=rated.length?rated.reduce((t,b)=>t+b.rating,0)/rated.length:0;
+    const months=[]; for(let i=11;i>=0;i--){ const d=new Date(now.getFullYear(),now.getMonth()-i,1), k=dayKey(d).slice(0,7); months.push({k,n:fins.filter(f=>f.d.startsWith(k)).length,l:fmtD(d,{month:"narrow"}),long:fmtD(d,{month:"short",year:"numeric"})}); }
+    const mx=Math.max(1,...months.map(m=>m.n)), n12=months.reduce((t,m)=>t+m.n,0), re=LIB.filter(b=>timesDone(b)>1).length;
+    const W=336, slot=W/12, base=96, bh=74;
+    const bars=months.map((m,i)=>{ const x=slot*i+slot/2, h=m.n?Math.max(4,m.n/mx*bh):3;
+      return `<rect class="${m.n?"bmbar":"bmzero"}" x="${(x-8).toFixed(1)}" y="${(base-h).toFixed(1)}" width="16" height="${h.toFixed(1)}" rx="3"/>`
+        +(m.n?`<text class="bmn" x="${x.toFixed(1)}" y="${(base-h-5).toFixed(1)}" text-anchor="middle">${m.n}</text>`:"")
+        +`<text x="${x.toFixed(1)}" y="${base+18}" text-anchor="middle">${m.l}</text>`; }).join("");
+    const tile=(t,b,s)=>`<div class="sttile"><small>${t}</small><b>${b}</b>${s?`<span>${s}</span>`:""}</div>`;
+    el.innerHTML=`<h2>Books and days</h2>
+      <div class="stsum">${tile("Books this year",yr.toLocaleString(),mo?`${plural(mo,"book","books")} this month`:"None yet this month")}
+        ${tile("Days read this year",daysYr.toLocaleString(),D.weekDays?`${plural(D.weekDays,"day","days")} this week`:"")}
+        ${tile("Books a month",n12?fmtN(Math.round(n12/12*10)/10):"0","Over the last 12 months")}
+        ${tile("Your rating",avg?`${(Math.round(avg*10)/10).toFixed(1)} <span class="rstars" aria-hidden="true">★</span>`:"—",avg?`Average of ${plural(rated.length,"book","books")}`:"Rate books on your shelf")}</div>
+      <div class="card bmchart"><svg viewBox="0 0 ${W} ${base+24}" role="img" aria-label="Books finished each month: ${esc(months.map(m=>`${m.long} ${m.n}`).join(", "))}">${bars}</svg></div>
+      ${re?`<p class="stfoot">${plural(re,"book","books")} finished more than once. Each finish counts its full length.</p>`:""}`;
+  }
   function renderStats(anim){
     $$("#stTabs button").forEach(b=>{ const on=b.dataset.tab===SV.tab; b.classList.toggle("on",on); b.setAttribute("aria-selected",on); });
+    renderStatBooks();
     const R=SV.R=statRange(), empty=D.cDays<2, style=R.style;
     $("#stStyleBtn").innerHTML=STYLE_IC[style]; $("#stStyleBtn").setAttribute("aria-label",`Chart style: ${STYLES.find(s=>s[0]===style)[1]}`);
     $("#stNav").hidden=empty; if(empty) $("#stGoalKey").hidden=true; $("#stSum").hidden=empty; $("#stTableWrap").hidden=empty; $("#stLegend").hidden=empty||style!=="heat";
@@ -2874,7 +3200,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
       // calm placeholder until there is something to show
       const hs=[.3,.5,.42,.68,.36,.58,.8,.46,.55,.32,.64,.5,.74,.4], W=Math.max(260,Math.round($("#stChart").clientWidth||340)), slot=(W-4)/14;
       $("#stSvg").innerHTML=`<svg viewBox="0 0 ${W} 200" width="${W}" height="200" aria-hidden="true">${hs.map((h,i)=>`<rect class="stghost" x="${(2+slot*i+slot*.2).toFixed(1)}" y="${(180-150*h).toFixed(1)}" width="${(slot*.6).toFixed(1)}" height="${(150*h).toFixed(1)}" rx="4"/>`).join("")}</svg>
-        <div class="stempty"><p>Log a few days of listening to see your trends.</p><button class="pillbtn" id="stLog" type="button">${I.clock}Log listening</button></div>`;
+        <div class="stempty"><p>Mark the days you read, or log time, and finish a book to see your hours here.</p><button class="pillbtn" type="button" data-go="s-days">${I.cal}Mark days you read</button></div>`;
       $("#stTip").hidden=true; $("#stNotes").innerHTML=""; SV.geo=null; return;
     }
     renderStatSummary(R);
@@ -2906,7 +3232,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
     wrap.classList.toggle("anim",!!anim);
     if(R.style==="heat"){ $("#stGoalKey").hidden=true; renderHeat(R,W); renderStatNotes(); return; }
     const n=R.units.length, H=230, pt=52, pb=24, pr=34, pl=2, base=H-pb, plotH=base-pt, plotW=W-pl-pr, slot=plotW/n;
-    const goal=R.tab==="day"?(+ST.settings.dailyGoalMin||0)/60:R.tab==="week"?(+ST.settings.weeklyGoalH||0):0;
+    const goal=R.tab==="week"&&ST.settings.showGoals?(+ST.settings.weeklyGoalH||0):0;
     const vals=R.units.map(u=>u.v), mx=niceMax(Math.max(...vals,goal));
     const y=v=>base-plotH*Math.min(1,v/mx), cx=i=>pl+slot*i+slot/2, f=v=>v.toFixed(1);
     const bestI=vals.reduce((b,v,i)=>v>(b<0?0:vals[b])?i:b,-1), sel=SV.sel, style=R.style;
@@ -3118,7 +3444,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
 
   /* onboarding — first visit only (no saved data). Name → past hours → books → done. */
   const ob=$("#onboard");
-  function obGo(n){ $$(".ob-step").forEach(st=>st.classList.toggle("on",+st.dataset.step===n)); $$("#obDots i").forEach((d,i)=>d.classList.toggle("on",i===n)); $("#obDots").style.visibility=n===7?"hidden":""; ob.scrollTo({top:0}); if(n===3){ $("#obDoneTitle").textContent=`You're set, ${displayName()}.`; $("#obDoneLead").textContent=`Tap the + whenever you finish a session to log today's listening. Your streak starts with day one. ${nextMilestone()}`; } }
+  function obGo(n){ $$(".ob-step").forEach(st=>st.classList.toggle("on",+st.dataset.step===n)); $$("#obDots i").forEach((d,i)=>d.classList.toggle("on",i===n)); $("#obDots").style.visibility=n===7?"hidden":""; ob.scrollTo({top:0}); if(n===3){ $("#obDoneTitle").textContent=`You're set, ${displayName()}.`; $("#obDoneLead").textContent=`Tap I read today on the days you read or listen. Your streak starts with day one. ${nextMilestone()}`; } }
   // "your first 25 hours earn Bronze", or the real next rank for someone who brought hours with them
   function nextMilestone(){
     const rl=BY.rank.levels, k=rl.filter(L=>ST.total>=L.t).length, nx=rl[k];
@@ -3200,11 +3526,11 @@ html.locked .toast.show{transform:translate(-50%,0)}
     function message({streak=0,todayMin=0,minQ=5,restBank=0}={}){
       const had=Math.floor(todayMin), left=Math.max(1,Math.ceil(minQ-todayMin));
       if(streak>0) return {title:`Keep your ${streak}-day streak going`,
-        body:had>0?`You've logged ${mins(had)} today. ${left} more and today counts.`
-          :restBank>0?`Nothing logged yet today. ${mins(minQ)} keeps it going without using a rest day.`
-          :`Nothing logged yet today. ${mins(minQ)} keeps it alive.`};
+        body:had>0?`You've logged ${mins(had)} today. Mark today as read, or log ${left} more, and it counts.`
+          :restBank>0?"Read or listened today? Tap I read today to keep it going without using a rest day."
+          :"Read or listened today? Tap I read today to keep it alive."};
       return {title:"Start a new streak today",
-        body:had>0?`You've logged ${mins(had)} today. ${left} more and day one is yours.`:`Log ${mins(minQ)} of listening and day one is yours.`};
+        body:had>0?`You've logged ${mins(had)} today. Mark today as read, or log ${left} more, and day one is yours.`:"Read or listened today? Tap I read today and day one is yours."};
     }
     const live=(P,now,todayMin,minQ)=>{ const f=fireAt(key(now),P.time); return P.on&&todayMin<minQ&&now>=f&&f.getTime()>=P.since; };
     // is today's reminder due right now? Never once today counts toward the streak, and one a day at most.
@@ -3237,7 +3563,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
   /* REMINDERS-PURE:END */
 
   /* settings: every change saves and updates the app straight away */
-  function refreshAll(){ derive(); save(); applyMotion(); renderHero(); renderGoals(); renderNotes(); renderShelf(shelfMode); renderShelfAll(); recomputeMedals(true); renderInsights(); renderNow(); if(current==="s-stats") renderStats(false); }
+  function refreshAll(){ derive(); save(); applyMotion(); renderHero(); renderGoals(); renderNotes(); renderShelf(shelfMode); renderShelfAll(); recomputeMedals(true); renderInsights(); renderNow(); if(current==="s-stats") renderStats(false); if(current==="s-days") renderDays(); }
   /* a new day while the app stayed open (left on the home screen overnight): Today, the streak and this week / month
      are worked out again and yesterday's "Logged today" notes are cleared, the same as on opening the app */
   let shownDay=dayKey(new Date());
@@ -3386,7 +3712,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
   function renderSettings(){
     const S=ST.settings;
     $("#setName").value=ST.user.name; if(SY.ready) renderSyncState(true);
-    $("#setDaily").value=S.dailyGoalMin; $("#setWeekly").value=S.weeklyGoalH; $("#setMinMin").value=S.streakMinMin; $("#setBooks").value=S.bookGoal||"";
+    $("#setDays").value=S.weekDaysGoal||5; $("#setWeekly").value=S.weeklyGoalH; $("#setMinMin").value=S.streakMinMin; $("#setBooks").value=S.bookGoal||"";
     const rs=$("#setRest"); rs.classList.toggle("on",!!S.restDays); rs.setAttribute("aria-checked",!!S.restDays);
     const sw=$("#setShowGoals"); sw.classList.toggle("on",!!S.showGoals); sw.setAttribute("aria-checked",!!S.showGoals);
     $$(".sseg").forEach(seg=>{ const k=seg.dataset.set, v=k==="shelfFilter"?shelfF():k in S?S[k]:ST[k]; seg.querySelectorAll("button").forEach(b=>{ b.classList.toggle("on",b.dataset.v===v); b.setAttribute("aria-pressed",b.dataset.v===v); }); });
@@ -3398,9 +3724,9 @@ html.locked .toast.show{transform:translate(-50%,0)}
   $("#setName").addEventListener("input",e=>{ ST.user.name=e.target.value; save(); });
   $("#setName").addEventListener("blur",e=>{ ST.user.name=e.target.value.trim(); e.target.value=ST.user.name; save(); });
   const numSetting=(sel,key,min,max)=>$(sel).addEventListener("input",e=>{ const v=parseFloat(e.target.value); if(!isFinite(v)) return; ST.settings[key]=Math.min(max,Math.max(min,v)); refreshAll(); });
-  numSetting("#setDaily","dailyGoalMin",1,1440); numSetting("#setWeekly","weeklyGoalH",.5,168); numSetting("#setMinMin","streakMinMin",1,600);
+  numSetting("#setDays","weekDaysGoal",1,7); numSetting("#setWeekly","weeklyGoalH",.5,168); numSetting("#setMinMin","streakMinMin",1,600);
   $("#setBooks").addEventListener("input",e=>{ const v=parseInt(e.target.value,10); ST.settings.bookGoal=isFinite(v)?Math.min(1000,Math.max(0,v)):0; save(); renderBookGoal(); });   // 0 or blank hides the ring
-  $$("#setDaily,#setWeekly,#setMinMin,#setBooks").forEach(i=>i.addEventListener("blur",renderSettings));
+  $$("#setDays,#setWeekly,#setMinMin,#setBooks").forEach(i=>i.addEventListener("blur",renderSettings));
   $("#setRest").onclick=()=>{ ST.settings.restDays=!ST.settings.restDays; refreshAll(); renderSettings(); };
   $("#setShowGoals").onclick=()=>{ ST.settings.showGoals=!ST.settings.showGoals; refreshAll(); renderSettings(); };
   $$(".sseg button").forEach(b=>b.onclick=()=>{
@@ -3461,12 +3787,14 @@ html.locked .toast.show{transform:translate(-50%,0)}
       settings:st.settings&&typeof st.settings==="object"?st.settings:{},user:st.user&&typeof st.user==="object"?st.user:{name:""}});
     if(!num(st.totalBase)) delete out.totalBase;
     if(out.legacy&&!Array.isArray(out.legacy.days)) delete out.legacy;
+    const rd={}; if(st.readDays&&typeof st.readDays==="object"&&!Array.isArray(st.readDays)) Object.entries(st.readDays).forEach(([d,on])=>{ if(isDay(d)&&typeof on==="boolean") rd[d]=on; });
+    out.readDays=rd;
     return {st:out,dropped};
   }
   /* adopt (first sync with the account): a matched book takes the incoming version and id, keeping fields only the
      book here had, and the sessions here move onto it. Otherwise (a backup Merge) the book here stays as it is. */
   function mergeBackup(st,{adopt=false}={}){
-    const norm=v=>(v||"").trim().toLowerCase(), key=b=>norm(b.t)+"|"+norm(b.author), added={books:0,sessions:0,past:0,pastH:0};
+    const norm=v=>(v||"").trim().toLowerCase(), key=b=>norm(b.t)+"|"+norm(b.author), added={books:0,sessions:0,past:0,pastH:0,days:0};
     // the same book is matched so its sessions attach to the book already here: by id first, then by title and author,
     // one to one, so two copies of a book (a re-listen, two editions) stay two books
     const incoming=st.books||[], byId=new Map(LIB.map(b=>[b.id,b])), match=new Map(), taken=new Set();
@@ -3488,6 +3816,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
     const pk=new Set(ST.past.map(x=>x.at+"|"+x.h));
     (st.past||[]).forEach(x=>{ if(pk.has(x.at+"|"+x.h)) return; ST.past.push(x); added.past++; added.pastH+=x.h; });
     if(st.legacy&&Array.isArray(st.legacy.days)) ST.legacy.days=[...new Set([...ST.legacy.days,...st.legacy.days])];
+    Object.entries(st.readDays||{}).forEach(([d,on])=>{ if(on===true&&isDayKey(d)&&ST.readDays[d]!==true){ ST.readDays[d]=true; added.days++; } });   // a day read in either counts
     ST.notesWritten=Math.max(ST.notesWritten||0,st.notesWritten||0);   // the total is recalculated from what was merged
     ST.medals=mergeMedalStores(ST.medals,st.medals); ST.createdAt=earliest(ST.createdAt,st.createdAt); ST.firstUseAt=earliest(ST.firstUseAt,st.firstUseAt,st.createdAt);
     return added;
@@ -3506,6 +3835,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
     if(how==="replace"){
       if(!await ask({title:"Replace everything?",msg:SYNC.email?"Everything on this device and in your account is swapped for the backup, on every device. Anything you haven't backed up will be lost. Medal levels you've already earned are kept.":"Everything on this device is swapped for the backup. Anything you haven't backed up will be lost. Medal levels you've already earned are kept.",ok:"Replace",danger:true})) return;
       const next=Object.assign(fresh(),st,{onboarded:true,medals:mergeMedalStores(ST.medals,st.medals),createdAt:earliest(ST.createdAt,st.createdAt),firstUseAt:earliest(ST.firstUseAt,st.firstUseAt,st.createdAt),welcomeSeen:true,lastBackup:o.exportedAt||ST.lastBackup});
+      next.readDays=Object.assign({},next.readDays); Object.keys(ST.readDays||{}).forEach(d=>{ if(ST.readDays[d]===true&&!(d in next.readDays)) next.readDays[d]=false; });   // days not in the backup are unmarked everywhere
       try{ localStorage.setItem(KEY,JSON.stringify(next)); sessionStorage.setItem("earmark.flash","Restored from your backup"+skipped); }catch(err){ toast("Couldn't restore. There may not be enough space."); return; }
       SY.leaving=true; location.reload();
     } else if(how==="merge") mergeAndReload(st,{skipped});
@@ -3513,9 +3843,9 @@ html.locked .toast.show{transform:translate(-50%,0)}
   // a backup Merge (or an import): adds what isn't here, says what was added, and reloads to recalculate totals, streaks and medals
   function mergeAndReload(st,{skipped="",empty="Everything in that backup is already here",prefix="Merged",changed=""}={}){
     const a=mergeBackup(st);
-    if(!a.books&&!a.sessions&&!a.past){ save(); if(!changed){ toast(empty); return; } try{ sessionStorage.setItem("earmark.flash",changed); }catch(err){} location.reload(); return; }
+    if(!a.books&&!a.sessions&&!a.past&&!a.days){ save(); if(!changed){ toast(empty); return; } try{ sessionStorage.setItem("earmark.flash",changed); }catch(err){} location.reload(); return; }
     // "Added 120 past hours", or "Merged: 2 books, 14 sessions and 120 past hours added"
-    const bits=[a.books&&plural(a.books,"book","books"),a.sessions&&plural(a.sessions,"session","sessions"),a.past&&`${fmtN(a.pastH).toLocaleString()} past hour${a.pastH===1?"":"s"}`].filter(Boolean);
+    const bits=[a.books&&plural(a.books,"book","books"),a.sessions&&plural(a.sessions,"session","sessions"),a.past&&`${fmtN(a.pastH).toLocaleString()} past hour${a.pastH===1?"":"s"}`,a.days&&plural(a.days,"day read","days read")].filter(Boolean);
     const msg=bits.length===1&&a.past?`Added ${bits[0]}`:`${prefix}: ${bits.length>1?bits.slice(0,-1).join(", ")+" and "+bits[bits.length-1]:bits[0]} added`;
     save(); try{ sessionStorage.setItem("earmark.flash",msg+skipped); }catch(err){}
     location.reload();
@@ -4241,10 +4571,11 @@ html.locked .toast.show{transform:translate(-50%,0)}
       ${syncConnected()?`<p><b>Already started in Safari on iPhone?</b> There's nothing to move. Your history is saved to your account, so when you open the home-screen app and sign in, everything is there. If you'd like an extra safety copy first, go to Settings › Data › Export a backup.</p>`:""}
       <h3>What to try</h3>
       <ul>${SHOTS_ON?`<li><b>Add your books from screenshots.</b> On the Bookshelf tab, tap Add books › Books from screenshots and choose screenshots of your library in Audible, Libby or Kindle, or a photo of your bookshelf. Earmark reads the books and covers, and you check them before anything is added.</li>`:""}
-        <li>Log your listening every day with the + button. Your streak starts on day one.</li>
+        <li>Tap I read today on Home on the days you read or listen. Forgot a few days? Tap Mark earlier days. Logging time is optional.</li>
+        <li>When you finish a book, its full length counts, and you can rate it. Print and ebooks work too: add the hours it took, or the page count.</li>
         <li>Rest days are on by default, so a missed day here and there won't break your streak. You can turn them off in Settings.</li>
         <li>Add the books you've finished, and the ones you're listening to now.</li>
-        <li>Check your medals in Achievements, and tap Today, This week or This month to see your charts.</li></ul>
+        <li>Check your medals in Achievements, and tap This week or This month to see your charts.</li></ul>
       ${syncConnected()?`<h3>Your data, on every device</h3>
       <p>Your history is saved to your account and syncs to every phone or computer you sign in on with the same email. Backups are optional: Settings › Data › Export a backup saves a file you can keep as an extra copy.</p>`:`<h3>Your data</h3>
       <p>Your history is saved on this device, and it syncs to your account once you're connected (Settings › Account shows when). Settings › Data › Export a backup saves a file you can keep as an extra copy.</p>`}
@@ -4254,7 +4585,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
       <p>Found a bug, or have an idea? <a href="${FEEDBACK_URL}" target="_blank" rel="noopener">Send feedback</a> any time. It's also at the bottom of Home and in Settings › Help.</p>`;
   }
   const PRIVACY=`<p><b>Your listening data is saved to your account</b> on Earmark's server, tied to your email, so it's available on all your devices.</p>
-    <p>What's stored: your display name, the books on your shelf, your listening sessions and any notes you add to them, past hours, settings and medals.</p>
+    <p>What's stored: your display name, the books on your shelf (with any ratings), your listening sessions and any notes you add to them, the days you mark as read, past hours, settings and medals.</p>
     <p>It's stored on Earmark's server. The developer can access it to run the service. It's never shared or sold.</p>
     <p>Deleting your account (Settings › Account › Delete account) erases it from the server and from this device.</p>
     <p>Your email address is what you use to log in to the beta, and it's how your account is found.</p>
@@ -4270,24 +4601,28 @@ html.locked .toast.show{transform:translate(-50%,0)}
   function renderHelp(){
     const n=ST.settings.streakMinMin;
     $("#helpBody").innerHTML=`<h3>Streaks</h3>
-      <p>A day counts toward your streak when you log at least ${n} minute${n==1?"":"s"} of listening that day. You can change the minimum in Settings.</p>
-      <p>Log something every day to keep the streak going. If a day passes with nothing logged, the next session starts a new streak. Your best streak is kept forever.</p>
+      <p>A day counts toward your streak when you mark it as read, with I read today on Home, or when you log at least ${n} minute${n==1?"":"s"} of listening that day. You can change the minimum in Settings.</p>
+      <p>Forgot to check in? Tap Mark earlier days on Home (or the + button, then Mark days you read) and tap each day you read or listened, up to a year back. Those days count toward your streak too. If a day passes with nothing marked or logged, the streak starts again. Your best streak is kept forever.</p>
       <p><b>Rest days</b> soften a missed day. You earn one for every 7 days in a row, and can save up to 2. If you miss a day and have one saved, it's used for you and your streak carries on. They don't count toward Perfect Week or Perfect Month, and you can turn them off in Settings › Streaks.</p>
       <p>The streak medal changes colour as it grows: bronze from 3 days, silver from 7, gold from 30, platinum from 100, diamond from 365, then obsidian, meteorite and iridium.</p>
       <h3>Hours</h3>
-      <p><b>Listening you log</b> with the + button is dated. It counts toward everything: your totals, rank, streaks, goals and every medal.</p>
+      <p><b>Finished books</b> are where most hours come from. When you finish a book, its full length counts toward your lifetime total, rank and hour medals, whatever speed you listened at. The hours are shared across the days you marked or logged while you read it (from the day you started it, or else the day after the book you finished before it, 90 days at most), so they show in your week, month and charts. A book finished with no days marked counts toward your lifetime total only.</p>
+      <p><b>Logging time is optional.</b> Time you log with the + button counts on its day straight away, toward your totals, streaks, goals and every medal. When you finish the book, that time is taken off its length, so nothing counts twice.</p>
+      <p><b>Print and ebooks</b>: choose the format in a book's details. Type the hours it took, or just the page count and Earmark estimates the hours at 40 pages an hour.</p>
+      <p><b>Rereads</b>: tap Listen again (or Read again) in a finished book's details to start it over. The earlier finish stays, and each finish counts the book's full length. You can also add the times you finished a book before Earmark.</p>
+      <p><b>Ratings and your shelf</b>: give a book 1 to 5 stars when you finish it or in its details. Sort the shelf by rating, series, author or times finished.</p>
       <p><b>Hours from the past</b>, imported from apps like Audible or Libby, count toward your lifetime total, rank and time milestones, but never toward streaks or live medals.</p>
       <p><b>Your data</b> is saved on this device first, so the app works offline, then synced to your account so it's on every device you sign in on. Settings › Account shows when it last synced. A backup from Settings › Data is an optional extra copy.</p>
       <p><b>Bringing in your history</b>: Settings › Data › Import books. <b>Quick start</b> takes your lifetime total from the Audible app (Profile, then Stats) as past hours. <b>Complete history</b> reads the file Amazon sends after Request Your Data (it may be called File_000), with every day you listened. Goodreads, StoryGraph and Libby exports work too.</p>
       <p>Every import shows you what it found before anything is saved. Books already in Earmark are left as they are, a day you've logged here keeps what you logged, and an Audible total you typed in can be swapped for the real history, so nothing counts twice. Importing the same file again adds nothing.</p>
-      <p><b>Finishing a book</b> adds the rest of its length (its length minus the time you logged to it) to your lifetime total, rank and hour medals. That part isn't counted toward charts, streaks or today, because it wasn't listened to today. Moving the book back to Listening takes it off again; time you logged always stays.</p>
+      <p><b>Moving a book back</b> to Listening takes its finished hours off again; time you logged always stays.</p>
       <p><b>Book hours</b> are the length you give a book on your shelf. They add to your lifetime total. Books without a date finished are backlog: they count toward totals and book medals, never toward streaks.</p>
       <h3>Medals</h3>
       <p>Each medal levels up through the same colours: bronze, silver, gold, platinum, diamond, obsidian, meteorite, iridium, osmium and celestial. Gold means the same thing on every medal. The final level of each medal earns a laurel wreath.</p>
       <p>Levels never go down. A medal shows the best you've ever reached, so a broken streak keeps its level.</p>
-      <p>Listening medals only count listening you've logged on a date. Secret medals stay hidden until you find them.</p>
+      <p>Medals for a single day, week or month (like Big Day) count time you've logged on a date. Finished books count toward your rank and hour medals. Secret medals stay hidden until you find them.</p>
       <h3>Stats</h3>
-      <p>Tap Today, This week or This month on Home to see your listening history. Charts show the listening you've logged. Imported past hours have no date, so they count toward your total but aren't charted.</p>`;
+      <p>Tap This week or This month on Home to see your history. Charts show the time you've logged and finished books' hours on the days you read them. Imported past hours have no date, so they count toward your total but aren't charted. Below the chart are the books you finish each month, the days you read this year and your average rating.</p>`;
   }
 
   /* ---- streak reminders (Settings > Notifications) ----
@@ -4310,7 +4645,8 @@ html.locked .toast.show{transform:translate(-50%,0)}
     }catch(e){ res(null); } });
   const remPerm=()=>"Notification" in window?Notification.permission:"unsupported";   // granted, denied, default (not asked yet) or unsupported
   const remNow=()=>{ const now=new Date(), today=dayKey(now), minQ=Math.max(1,parseInt(ST.settings.streakMinMin,10)||5), dm=D.dayMin||{};
-    return {now,today,minQ,todayMin:dm[today]||0,qualDays:[...Object.keys(dm).filter(d=>dm[d]>=minQ),...ST.legacy.days],restOn:!!ST.settings.restDays}; };
+    const marked=Object.keys(ST.readDays||{}).filter(d=>ST.readDays[d]===true&&isDayKey(d)&&d<=today);
+    return {now,today,minQ,todayMin:marked.includes(today)?Math.max(minQ,dm[today]||0):dm[today]||0,qualDays:[...Object.keys(dm).filter(d=>dm[d]>=minQ),...ST.legacy.days,...marked],restOn:!!ST.settings.restDays}; };
   // the streak is worked out for this moment, not taken from the last time the screen was drawn: a reminder can come due after midnight while the app sits in the background
   const remMsg=(S,todayMin=S.todayMin)=>{ const q=new Set(S.qualDays); if(S.todayMin<S.minQ) q.delete(S.today); const s=RM.streakOn(q,S.today,S.restOn); return RM.message({streak:s.streak,todayMin,minQ:S.minQ,restBank:s.restBank}); };
   async function remNotify(m){
@@ -4399,7 +4735,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
   $("#setRemindTest").onclick=async()=>{ const S=remNow(), m=remMsg(S);   // the real words for right now; if today already counts, say so instead of "nothing logged"
     if(S.todayMin>=S.minQ) m.body="This is a test. Today already counts, so there's no reminder tonight.";
     toast(await remNotify(m)?"Test reminder sent":"Couldn't show a notification on this device"); };
-  $("#streakNudgeLog").onclick=()=>openLive();
+  $("#streakNudgeLog").onclick=()=>{ const td=dayKey(new Date()); if(!D.qual.has(td)) toggleRead(td); renderRemCard(); };
   $("#streakNudgeX").onclick=()=>{ REM.hideDay=dayKey(new Date()); remSave(); renderRemCard(); };
   // signing out or erasing this device's data also forgets its reminders
   remForget=()=>{ try{ localStorage.removeItem(REM_KEY); }catch(e){} REM.on=false; clearTimeout(remT); return remKv("readwrite",s=>{ s.delete("shown"); return s.put({v:1,on:false,entries:[],madeAt:Date.now()},"plan"); }); };
@@ -4442,6 +4778,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
     SETTING_KEYS.forEach(k=>add("settings",k,{v:k in SETTINGS_DEFAULT?ST.settings[k]:ST[k]}));
     Object.entries(ST.medals).forEach(([id,m])=>{ if(m&&m.lv>0&&goodId(id)) add("medal",id,medalData(m)); });
     add("profile","name",{v:ST.user.name||""}); add("profile","me",profileData());
+    Object.entries(ST.readDays||{}).forEach(([d,on])=>{ if(isDayKey(d)) add("day",d,{on:on===true}); });
     return out;
   }
   /* compare with the index: stamp what changed, mark what was deleted */
@@ -4468,6 +4805,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
     if(kind==="settings"){ const def=id in SETTINGS_DEFAULT?SETTINGS_DEFAULT[id]:ST[id];
       if(SETTING_KEYS.includes(id)&&typeof data.v===typeof def){ if(id in SETTINGS_DEFAULT) ST.settings[id]=data.v; else ST[id]=data.v; } return; }
     if(kind==="medal"){ ST.medals[id]=mergeMedalStores({[id]:ST.medals[id]||{lv:0,at:[]}},{[id]:data})[id]; return; }
+    if(kind==="day"){ if(isDayKey(id)&&data&&typeof data.on==="boolean") ST.readDays[id]=data.on; return; }
     if(kind==="profile"&&id==="name"){ if(typeof data.v==="string"&&(data.v||!ST.user.name)) ST.user.name=data.v; return; }
     if(kind==="profile"&&id==="me"){
       ST.createdAt=earliest(ST.createdAt,data.createdAt)||ST.createdAt; ST.firstUseAt=earliest(ST.firstUseAt,data.firstUseAt)||ST.firstUseAt;
@@ -4574,13 +4912,13 @@ html.locked .toast.show{transform:translate(-50%,0)}
     Object.assign(SYNC,{email:res.email,created:res.created,cursor:since,recs:{}});
     // the account's version of every record is what this device compares against from now on
     rows.forEach(r=>{ const h=r.deleted?"-":hash(JSON.stringify(r.data)); SYNC.recs[r.kind+"|"+r.id]=r.deleted?{d:1,s:"-",h:"-",u:r.updated}:{s:h,h,u:r.updated}; });
-    const idx=indexes(), put=r=>writeLocal(r.kind,r.id,r.data,idx);
+    const idx=indexes(), put=r=>{ if(r.kind==="day"){ if(isDayKey(r.id)&&r.data) ST.readDays[r.id]=ST.readDays[r.id]===true||r.data.on===true; return; } writeLocal(r.kind,r.id,r.data,idx); };
     let msg=null;
     if(!deviceHas){
       live.forEach(put);   // a new device: everything comes from the account
       if(live.length&&!ST.onboarded) msg=joinedAccount(accountHas);
     } else if(!accountHas){
-      live.filter(r=>r.kind==="medal").forEach(put);   // this device's history goes up; medals keep the higher level
+      live.filter(r=>r.kind==="medal"||r.kind==="day").forEach(put);   // this device's history goes up; medals keep the higher level, days read on either count
     } else {
       live.filter(r=>!isHist(r)).forEach(put);   // the account's name and settings; medals and the profile merge
       const pick=k=>live.filter(r=>r.kind===k).map(r=>Object.assign({},r.data,{id:r.id}));
