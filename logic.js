@@ -1,0 +1,346 @@
+/* Goals: pure logic (no DOM). Loaded by the page and by the node tests. */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.GoalsLogic = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  var AREAS = ["spiritual", "social", "physical", "intellectual"];
+  var REPEATS = ["none", "daily", "weekly"];
+  var VERSION = 1;
+
+  /* ---------- dates (all local, as "YYYY-MM-DD" text) ---------- */
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function isYmd(s) {
+    if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    return ymd(parseYmd(s)) === s;
+  }
+  function parseYmd(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2], 12, 0, 0); }
+  function addDays(s, n) { var d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); }
+  function weekStart(s) { var d = parseYmd(s); var back = (d.getDay() + 6) % 7; return addDays(s, -back); } // Monday
+  function isTime(s) { return typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s); }
+
+  var idCounter = 0;
+  function uid() { idCounter++; return Date.now().toString(36) + "-" + idCounter.toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  /* ---------- state ---------- */
+  function newState() { return { v: VERSION, goals: [], log: [], settings: { notify: false } }; }
+
+  function str(v, max) { return typeof v === "string" ? v.slice(0, max) : ""; }
+
+  function cleanStep(s) {
+    if (typeof s === "string") s = { text: s };
+    if (!s || typeof s !== "object") return null;
+    var text = str(s.text, 300).trim();
+    if (!text) return null;
+    return { id: str(s.id, 60) || uid(), text: text, done: !!s.done, doneAt: isYmd(s.doneAt) ? s.doneAt : "" };
+  }
+
+  function cleanGoal(g, today) {
+    if (!g || typeof g !== "object") return null;
+    var title = str(g.title, 200).trim();
+    if (!title) return null;
+    var repeat = REPEATS.indexOf(g.repeat) >= 0 ? g.repeat : "none";
+    var out = {
+      id: str(g.id, 60) || uid(),
+      title: title,
+      area: AREAS.indexOf(g.area) >= 0 ? g.area : "spiritual",
+      steps: (Array.isArray(g.steps) ? g.steps : []).map(cleanStep).filter(Boolean),
+      date: isYmd(g.date) ? g.date : "",
+      reminder: isTime(g.reminder) ? g.reminder : "",
+      details: str(g.details, 5000),
+      photo: typeof g.photo === "string" && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(g.photo) ? g.photo : "",
+      repeat: repeat,
+      createdAt: isYmd(g.createdAt) ? g.createdAt : today,
+      completedAt: repeat === "none" && isYmd(g.completedAt) ? g.completedAt : "",
+      history: (Array.isArray(g.history) ? g.history : []).filter(isYmd),
+      undo: null
+    };
+    if (out.repeat !== "none" && !out.date) out.date = today;
+    if (out.reminder && !out.date) out.date = today;
+    return out;
+  }
+
+  /* Accepts anything (a backup file, old saved data); returns a safe state or null. */
+  function sanitizeState(obj, today) {
+    if (!obj || typeof obj !== "object" || !Array.isArray(obj.goals)) return null;
+    var seen = {};
+    var goals = obj.goals.map(function (g) { return cleanGoal(g, today); }).filter(function (g) {
+      if (!g || seen[g.id]) return false;
+      seen[g.id] = true; return true;
+    });
+    var log = (Array.isArray(obj.log) ? obj.log : []).filter(function (e) {
+      return e && typeof e === "object" && isYmd(e.d) && (e.k === "step" || e.k === "goal");
+    }).map(function (e) {
+      return { id: str(e.id, 60) || uid(), d: e.d, k: e.k, g: str(e.g, 60), s: str(e.s, 60), t: str(e.t, 300),
+        gt: str(e.gt, 200), a: AREAS.indexOf(e.a) >= 0 ? e.a : "spiritual" };
+    });
+    var settings = { notify: !!(obj.settings && obj.settings.notify) };
+    return { v: VERSION, goals: goals, log: log, settings: settings };
+  }
+
+  function findGoal(state, id) {
+    for (var i = 0; i < state.goals.length; i++) if (state.goals[i].id === id) return state.goals[i];
+    return null;
+  }
+
+  function addGoal(state, fields, today) {
+    var g = cleanGoal(Object.assign({}, fields, { id: "", createdAt: today, completedAt: "", history: [] }), today);
+    if (!g) return null;
+    g.steps.forEach(function (s) { s.done = false; s.doneAt = ""; });
+    state.goals.push(g);
+    return g;
+  }
+
+  /* Edit keeps ticks on steps that are still there. */
+  function updateGoal(state, id, fields, today) {
+    var old = findGoal(state, id);
+    if (!old) return null;
+    var merged = cleanGoal(Object.assign({}, old, fields, { id: old.id, createdAt: old.createdAt, completedAt: old.completedAt, history: old.history }), today);
+    if (!merged) return null;
+    if (merged.repeat !== "none") merged.completedAt = "";
+    merged.undo = null;
+    state.goals[state.goals.indexOf(old)] = merged;
+    return merged;
+  }
+
+  function deleteGoal(state, id) {
+    var g = findGoal(state, id);
+    if (!g) return false;
+    state.goals.splice(state.goals.indexOf(g), 1);
+    return true; // the log keeps what was done, so the week view and streak stay true
+  }
+
+  /* ---------- progress ---------- */
+  function isDoneForNow(g, today) {
+    if (g.repeat === "none" || !g.history.length) return false;
+    var last = g.history[g.history.length - 1];
+    if (!(g.date > today)) return false;
+    if (g.repeat === "daily") return last === today;
+    return last >= weekStart(today) && last <= today;
+  }
+
+  function goalProgress(g, today) {
+    var total = g.steps.length, done = g.steps.filter(function (s) { return s.done; }).length;
+    if (g.completedAt || isDoneForNow(g, today)) return { done: total, total: total, pct: 100 };
+    return { done: done, total: total, pct: total ? Math.round((done / total) * 100) : 0 };
+  }
+
+  function nextDate(date, repeat, today) {
+    var step = repeat === "weekly" ? 7 : 1;
+    var d = addDays(date || today, step);
+    while (d <= today) d = addDays(d, step);
+    return d;
+  }
+
+  function logAdd(state, g, kind, step, today) {
+    state.log.push({ id: uid(), d: today, k: kind, g: g.id, s: step ? step.id : "", t: step ? step.text : g.title, gt: g.title, a: g.area });
+  }
+  function logRemoveLast(state, pred) {
+    for (var i = state.log.length - 1; i >= 0; i--) if (pred(state.log[i])) { state.log.splice(i, 1); return true; }
+    return false;
+  }
+
+  /* Marks the goal done. A repeating goal rolls to its next date with fresh steps. */
+  function completeGoal(state, id, today, triggerStepId) {
+    var g = findGoal(state, id);
+    if (!g || g.completedAt) return null;
+    if (g.repeat === "none") {
+      g.completedAt = today;
+      g.undo = { trigger: triggerStepId || "" };
+      logAdd(state, g, "goal", null, today);
+      return { goal: g, rolled: false };
+    }
+    g.undo = { date: g.date, steps: JSON.parse(JSON.stringify(g.steps)), trigger: triggerStepId || "" };
+    g.history.push(today);
+    logAdd(state, g, "goal", null, today);
+    g.date = nextDate(g.date, g.repeat, today);
+    g.steps.forEach(function (s) { s.done = false; s.doneAt = ""; });
+    return { goal: g, rolled: true };
+  }
+
+  function uncheck(state, g, step) {
+    var was = step.doneAt;
+    step.done = false; step.doneAt = "";
+    logRemoveLast(state, function (e) { return e.k === "step" && e.g === g.id && e.s === step.id && (!was || e.d === was); });
+  }
+
+  /* Reopens a finished goal, or takes back the last "done" on a repeating goal. */
+  function undoComplete(state, id) {
+    var g = findGoal(state, id);
+    if (!g) return false;
+    var trigger = g.undo && g.undo.trigger;
+    if (g.repeat === "none") {
+      if (!g.completedAt) return false;
+      var when = g.completedAt;
+      g.completedAt = "";
+      logRemoveLast(state, function (e) { return e.k === "goal" && e.g === g.id && e.d === when; });
+    } else {
+      if (!g.undo || !g.undo.steps) return false;
+      var last = g.history.pop();
+      g.date = g.undo.date;
+      g.steps = g.undo.steps;
+      logRemoveLast(state, function (e) { return e.k === "goal" && e.g === g.id && e.d === last; });
+    }
+    if (trigger) {
+      var st = g.steps.filter(function (s) { return s.id === trigger; })[0];
+      if (st && st.done) uncheck(state, g, st);
+    }
+    g.undo = null;
+    return true;
+  }
+
+  /* Ticks or unticks a step. Ticking the last one finishes the goal. */
+  function toggleStep(state, goalId, stepId, today) {
+    var g = findGoal(state, goalId);
+    if (!g) return null;
+    var step = g.steps.filter(function (s) { return s.id === stepId; })[0];
+    if (!step) return null;
+    if (step.done) {
+      if (g.completedAt) { g.undo = null; undoComplete(state, goalId); }
+      uncheck(state, g, step);
+      return { goal: g, completed: false, rolled: false };
+    }
+    step.done = true; step.doneAt = today;
+    logAdd(state, g, "step", step, today);
+    if (!g.completedAt && g.steps.every(function (s) { return s.done; })) {
+      var r = completeGoal(state, goalId, today, stepId);
+      return { goal: g, completed: true, rolled: r.rolled };
+    }
+    return { goal: g, completed: false, rolled: false };
+  }
+
+  function addStep(state, goalId, text) {
+    var g = findGoal(state, goalId), s = cleanStep({ text: text });
+    if (!g || !s) return null;
+    g.steps.push(s);
+    return s;
+  }
+
+  /* ---------- views ---------- */
+  function areaStats(state, area, today) {
+    var ws = weekStart(today);
+    var active = 0, sum = 0, n = 0, doneThisWeek = 0;
+    state.goals.forEach(function (g) {
+      if (g.area !== area) return;
+      if (!g.completedAt) active++;
+      else if (g.completedAt >= ws) doneThisWeek++;
+      else return;
+      sum += goalProgress(g, today).pct; n++;
+    });
+    return { active: active, doneThisWeek: doneThisWeek, pct: n ? Math.round(sum / n) : 0 };
+  }
+
+  function byDate(a, b) {
+    return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.reminder || "99") < (b.reminder || "99") ? -1 : (a.reminder || "99") > (b.reminder || "99") ? 1 : 0;
+  }
+
+  /* Overdue, today, and the six days after today. */
+  function upcoming(state, today) {
+    var out = { overdue: [], today: [], week: [] }, end = addDays(today, 6);
+    state.goals.forEach(function (g) {
+      if (g.completedAt || !g.date) return;
+      if (g.date < today) out.overdue.push(g);
+      else if (g.date === today) out.today.push(g);
+      else if (g.date <= end) out.week.push(g);
+    });
+    out.overdue.sort(byDate); out.today.sort(byDate); out.week.sort(byDate);
+    return out;
+  }
+
+  function runs(days, today, step) {
+    // days: sorted unique "YYYY-MM-DD"; step: 1 (days) or 7 (weeks, days are week starts)
+    var set = {}, best = 0, run = 0, prev = "";
+    days.forEach(function (d) {
+      set[d] = true;
+      run = prev && addDays(prev, step) === d ? run + 1 : 1;
+      if (run > best) best = run;
+      prev = d;
+    });
+    var cur = 0, d = set[today] ? today : addDays(today, -step);
+    while (set[d]) { cur++; d = addDays(d, -step); }
+    return { current: cur, best: best };
+  }
+  function uniqSorted(list) {
+    var seen = {};
+    return list.filter(function (d) { if (seen[d]) return false; seen[d] = true; return true; }).sort();
+  }
+
+  /* Days in a row with at least one thing done. Today not done yet does not break it. */
+  function streak(state, today) {
+    return runs(uniqSorted(state.log.map(function (e) { return e.d; }).filter(function (d) { return d <= today; })), today, 1);
+  }
+
+  function goalStreak(g, today) {
+    if (g.repeat === "daily") return runs(uniqSorted(g.history), today, 1);
+    if (g.repeat === "weekly") return runs(uniqSorted(g.history.map(weekStart)), weekStart(today), 7);
+    return { current: 0, best: 0 };
+  }
+
+  /* Seven days starting at the given Monday, each with what got done. */
+  function weekSummary(state, start) {
+    var days = [], total = 0;
+    for (var i = 0; i < 7; i++) days.push({ date: addDays(start, i), items: [] });
+    state.log.forEach(function (e) {
+      for (var i = 0; i < 7; i++) if (days[i].date === e.d) { days[i].items.push(e); total++; }
+    });
+    var goals = 0, steps = 0;
+    days.forEach(function (d) { d.items.forEach(function (e) { if (e.k === "goal") goals++; else steps++; }); });
+    return { start: start, days: days, total: total, goals: goals, steps: steps };
+  }
+
+  /* Reminders whose time has come today and that have not been shown yet. */
+  function dueReminders(state, now, fired) {
+    var today = ymd(now), hm = pad(now.getHours()) + ":" + pad(now.getMinutes());
+    return state.goals.filter(function (g) {
+      return !g.completedAt && g.reminder && g.date === today && g.reminder <= hm && !(fired && fired[g.id + "|" + today]);
+    });
+  }
+
+  function icsEscape(s) { return String(s).replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1"); }
+
+  /* A calendar file, so the phone's own calendar can ring even when this app is closed. */
+  function toICS(g, today) {
+    var date = (g.date || today).replace(/-/g, "");
+    var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Goals//EN", "BEGIN:VEVENT", "UID:" + g.id + "@goals",
+      "DTSTAMP:" + today.replace(/-/g, "") + "T000000Z"];
+    if (g.reminder) {
+      var t = g.reminder.replace(":", "") + "00";
+      lines.push("DTSTART:" + date + "T" + t);
+      lines.push("DURATION:PT15M");
+    } else {
+      lines.push("DTSTART;VALUE=DATE:" + date);
+    }
+    if (g.repeat === "daily") lines.push("RRULE:FREQ=DAILY");
+    if (g.repeat === "weekly") lines.push("RRULE:FREQ=WEEKLY");
+    lines.push("SUMMARY:" + icsEscape(g.title));
+    var desc = [g.details].concat(g.steps.map(function (s) { return "- " + s.text; })).filter(Boolean).join("\n");
+    if (desc) lines.push("DESCRIPTION:" + icsEscape(desc));
+    lines.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsEscape(g.title), "TRIGGER:PT0M", "END:VALARM");
+    lines.push("END:VEVENT", "END:VCALENDAR");
+    return lines.join("\r\n") + "\r\n";
+  }
+
+  var IDEAS = {
+    spiritual: ["Read scriptures for 10 minutes", "Write in my journal", "Pray morning and night", "Go to the temple this month",
+      "Study one conference talk", "Write down three things I'm grateful for", "Minister to someone this week", "Fast with a purpose"],
+    social: ["Call a friend I haven't talked to in a while", "Invite someone to dinner", "Send a thank-you note", "Plan a date night",
+      "Learn one new thing about a neighbor", "Put my phone away at meals", "Give one sincere compliment a day", "Host a game night"],
+    physical: ["Walk 30 minutes", "Drink 8 glasses of water", "In bed by 10:30", "Hike a new trail",
+      "Stretch for 10 minutes", "Three workouts this week", "Cook a healthy dinner", "No sugar for a week"],
+    intellectual: ["Read 20 pages", "Finish one book this month", "Learn 10 words in a new language", "Take an online course lesson",
+      "Listen to a podcast episode and take notes", "Practice a skill for 20 minutes", "Write 300 words", "Review my budget"]
+  };
+
+  return {
+    AREAS: AREAS, REPEATS: REPEATS, IDEAS: IDEAS, VERSION: VERSION,
+    ymd: ymd, isYmd: isYmd, parseYmd: parseYmd, addDays: addDays, weekStart: weekStart, isTime: isTime, uid: uid,
+    newState: newState, sanitizeState: sanitizeState, findGoal: findGoal,
+    addGoal: addGoal, updateGoal: updateGoal, deleteGoal: deleteGoal, addStep: addStep,
+    isDoneForNow: isDoneForNow, goalProgress: goalProgress, nextDate: nextDate,
+    completeGoal: completeGoal, undoComplete: undoComplete, toggleStep: toggleStep,
+    areaStats: areaStats, upcoming: upcoming, streak: streak, goalStreak: goalStreak,
+    weekSummary: weekSummary, dueReminders: dueReminders, toICS: toICS
+  };
+});
