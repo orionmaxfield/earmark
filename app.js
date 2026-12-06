@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var L = window.GoalsLogic;
-  var APP_VERSION = "1.0.0";
+  var APP_VERSION = "1.0.1";
   var KEY = "goals.v1", LOCK_KEY = "goals.lock", FIRED_KEY = "goals.fired", UNLOCK_KEY = "goals.unlocked";
   var AREA_NAMES = { spiritual: "Spiritual", social: "Social", physical: "Physical", intellectual: "Intellectual" };
   var REPEAT_NAMES = { none: "Does not repeat", daily: "Every day", weekly: "Every week" };
@@ -50,7 +50,7 @@
   }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many || one + "s"); }
   function bar(pct, thin) {
-    return '<div class="bar' + (thin ? " thin" : "") + '" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></div>';
+    return '<div class="bar' + (thin ? " thin" : "") + '" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></div>';
   }
 
   var toastTimer = 0;
@@ -293,7 +293,7 @@
   function render() {
     var parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
     var html, tab = "home", form = false;
-    if (isLocked()) { document.body.className = "locked"; app.innerHTML = lockScreen(); return; }
+    if (isLocked()) { document.body.className = "locked"; app.innerHTML = lockScreen(); document.title = "Goals"; return; }
     switch (parts[0]) {
       case "": html = homeScreen(); break;
       case "area": html = areaScreen(parts[1], parts[2]); break;
@@ -307,7 +307,9 @@
     document.body.className = form ? "noform" : "";
     app.innerHTML = html;
     Array.prototype.forEach.call(document.querySelectorAll("#tabbar a"), function (a) { a.classList.toggle("on", a.getAttribute("data-tab") === tab); });
-    document.title = "Goals";
+    // Name the tab after the screen, so a screen reader and the browser history say where you are.
+    var h1 = app.querySelector("h1"), name = h1 && parts[0] ? h1.textContent.trim() : "";
+    document.title = name ? name + " · Goals" : "Goals";
   }
   var lastHash = null, lastDay = L.ymd(new Date());
   window.addEventListener("hashchange", function () {
