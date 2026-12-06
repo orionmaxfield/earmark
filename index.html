@@ -268,6 +268,7 @@ button:focus-visible,.medalwrap:focus-visible,.cover:focus-visible{outline:2px s
 .scrim.open{display:block}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;transform:translateY(105%);transition:transform var(--med) var(--ease)}
 .sheet.open{transform:translateY(0)}
+.sheet:focus{outline:none}
 .sheet .inner{max-width:430px;margin:0 auto;background:var(--bg-sheet);border-radius:16px 16px 0 0;padding:12px var(--gutter) calc(24px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line-2);box-shadow:var(--sh-3)}
 .handle{width:36px;height:4px;border-radius:var(--r-pill);background:var(--line-2);margin:0 auto 16px}
 .sheet h2{font-size:var(--t-24);margin:0 0 8px}
@@ -1572,7 +1573,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
   };
   /* ---- state: everything the app shows comes from here. A new account starts at zero. ---- */
   const KEY="earmark.state.v1";
-  const APP_VERSION="0.20.1";   // shown in Settings > About with a Beta tag
+  const APP_VERSION="0.20.2";   // shown in Settings > About with a Beta tag
   /* ---- beta settings: fill these in ---- */
   const FEEDBACK_URL="https://docs.google.com/forms/d/e/1FAIpQLSd0juSwRwq8oNXawAh7rJ79hCi84N0al5oX6bwg_KqX-gkqEw/viewform";   // "Send feedback"
   const FINAL_SURVEY_URL="https://docs.google.com/forms/d/e/1FAIpQLSfLebyfyRnXDIu-X4ERDeldCd_olUcJBbSbxtkAN0O6HENCbA/viewform";   // Settings > Help > Final thoughts survey
@@ -1905,7 +1906,8 @@ html.locked .toast.show{transform:translate(-50%,0)}
   });
   $("#eClose").onclick=closeEarned;
   $("#earned").addEventListener("click",e=>{ if(e.target.id==="earned") closeEarned(); });
-  document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ closeEarned(); closePanel(); } });
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ if(topAlert()) return;   // a question on top takes Escape as Cancel (see alertKeys)
+    closeEarned(); closePanel(); } });
   // share cards wear the level's colour
   const cardView=(m,lv)=>({id:m.id,tier:tierAt(m,lv),ic:m.ic,label:shownEv&&shownEv.from&&!m.single?"MEDAL EVOLVED":"MEDAL EARNED",
     big:m.single?m.name:lvName(m,lv),sub:m.single?m.sub:`${m.name} · ${m.levels[lv-1].req}`});
@@ -2742,13 +2744,22 @@ html.locked .toast.show{transform:translate(-50%,0)}
 
   /* sheet */
   const sheet=$("#sheet"), scrim=$("#scrim");
-  let openP=null;
+  let openP=null, panelFrom=null;
+  /* a closed sheet only sits below the screen, so it is made inert: Tab and screen readers can't wander into it.
+     Opening one moves focus to the sheet itself (not a field, so no keyboard pops up); closing gives focus back. */
+  $$(".sheet").forEach(p=>{ p.inert=true; p.tabIndex=-1; });
   function openPanel(p){
-    if(openP&&openP!==p) openP.classList.remove("open");
-    openP=p; p.querySelector(".inner").scrollTop=0; p.classList.add("open"); scrim.classList.add("open");
+    if(openP&&openP!==p){ openP.classList.remove("open"); openP.inert=true; }
+    else if(!openP) panelFrom=document.activeElement;
+    openP=p; p.inert=false; p.querySelector(".inner").scrollTop=0; p.classList.add("open"); scrim.classList.add("open");
     document.documentElement.classList.add("locked");
+    try{ p.focus({preventScroll:true}); }catch(e){}
   }
-  function closePanel(){ if(openP) openP.classList.remove("open"); openP=null; scrim.classList.remove("open"); scrim.style.opacity=""; document.documentElement.classList.remove("locked"); }
+  function closePanel(){
+    const had=openP, f=panelFrom; panelFrom=null;
+    if(openP){ openP.classList.remove("open"); openP.inert=true; } openP=null; scrim.classList.remove("open"); scrim.style.opacity=""; document.documentElement.classList.remove("locked");
+    if(had&&f&&f.isConnected&&!topAlert()) try{ f.focus({preventScroll:true}); }catch(e){}
+  }
   let sheetHome="menu";   // the menu the sheet opened on: "menu" (+) or "booksMenu" (Bookshelf › Add books)
   function openSheet(home="menu"){ sheetHome=home; showMenu(); sheetEntry.reset(); fromTimer=false; renderPending(); openPanel(sheet); }
   function closeSheet(){ closePanel(); }
@@ -3467,14 +3478,26 @@ html.locked .toast.show{transform:translate(-50%,0)}
     const fl=BY.fl; if(fl.lv&&!pendingEarned.some(e=>e.m===fl)) pendingEarned.unshift({m:fl,from:0,to:1});
     go("s-welcome");
     if(pendingReview){ const f=pendingReview; pendingReview=null; f(); } }
-  /* alerts — an iPhone-style two-button dialog */
+  /* alerts — an iPhone-style two-button dialog. Escape answers Cancel (or OK when that is the only button),
+     Tab stays inside the question, and focus goes back to where it was when the question closes. */
+  function topAlert(){ return document.querySelector(".alert.open"); }
+  function alertBack(from){ if(from&&from.isConnected&&!topAlert()) try{ from.focus({preventScroll:true}); }catch(e){} }
+  document.addEventListener("keydown",function alertKeys(e){
+    const a=topAlert(); if(!a) return;
+    if(e.key==="Escape"){ e.preventDefault(); const c=a.id==="alert"?($("#aCancel").hidden?$("#aOk"):$("#aCancel")):$("#rCancel"); c.click(); return; }
+    if(e.key!=="Tab") return;
+    const bs=[...a.querySelectorAll("button")].filter(b=>!b.hidden&&!b.disabled); if(!bs.length) return;
+    const i=bs.indexOf(document.activeElement);
+    if(i<0||(e.shiftKey&&i===0)||(!e.shiftKey&&i===bs.length-1)){ e.preventDefault(); bs[i<0||!e.shiftKey?0:bs.length-1].focus(); }
+  });
   function ask({title,msg,ok="OK",cancel="Cancel",danger=false,single=false,stack=false}){
     return new Promise(res=>{
       const a=$("#alert"), okB=$("#aOk"), noB=$("#aCancel");
       $("#aTitle").textContent=title; $("#aMsg").textContent=msg; okB.textContent=ok; okB.classList.toggle("danger",danger);
       noB.textContent=cancel; noB.hidden=single; okB.parentElement.classList.toggle("col",stack);
-      a.classList.add("open"); noB.focus();
-      const done=v=>{ a.classList.remove("open"); okB.onclick=noB.onclick=null; res(v); };
+      const from=document.activeElement;
+      a.classList.add("open"); (single?okB:noB).focus();
+      const done=v=>{ a.classList.remove("open"); okB.onclick=noB.onclick=null; res(v); alertBack(from); };
       okB.onclick=()=>done(true); noB.onclick=()=>done(false);
     });
   }
@@ -3765,7 +3788,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
     const n=(st.books||[]).length, when=o.exportedAt?new Date(o.exportedAt):null;
     $("#rPrev").innerHTML=`<b>${when?esc(when.toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"})):"Backup"}</b><span>${plural(n,"book","books")} · ${esc(hm(+st.total||0))} listened${st.user&&st.user.name?` · ${esc(st.user.name)}`:""}</span>`;
     return new Promise(res=>{
-      const d=$("#restoreDlg"), done=v=>{ d.classList.remove("open"); res(v); };
+      const d=$("#restoreDlg"), from=document.activeElement, done=v=>{ d.classList.remove("open"); res(v); alertBack(from); };
       $("#rMerge").onclick=()=>done("merge"); $("#rReplace").onclick=()=>done("replace"); $("#rCancel").onclick=()=>done(null);
       d.classList.add("open"); $("#rCancel").focus();
     });
