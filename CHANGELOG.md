@@ -2,6 +2,13 @@
 
 Newest first. The version is shown in Settings > About.
 
+## 0.20.2 (Dec 6, 2026) - preview branch `earmark-0.20.1-preview`
+
+Keyboard and screen-reader fixes for pop-ups. No change to data, sync or how anything counts.
+
+- Escape answers a question (Delete this book? and the like) as Cancel, and no longer closes the sheet behind it while leaving the question up. Tab stays inside the question, and focus goes back to where it was.
+- A closed sheet (Add, Edit book) can no longer be reached with Tab or read by a screen reader. Opening one moves focus into it; closing gives focus back.
+
 ## 0.20.1 (Dec 6, 2026) - preview branch `earmark-0.20.1-preview`
 
 Small screen-reader fixes. No change to data, sync or how anything counts.
