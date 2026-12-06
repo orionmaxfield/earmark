@@ -2,6 +2,13 @@
 
 Newest first. The version is shown in Settings > About.
 
+## 0.20.1 (Dec 6, 2026) - preview branch `earmark-0.20.1-preview`
+
+Small screen-reader fixes. No change to data, sync or how anything counts.
+
+- The bottom bar tells a screen reader which tab you are on (Bookshelf or Home).
+- The medal pop-up is announced by its title when it opens.
+
 ## 0.20.0 (Nov 28, 2026) - preview branch `earmark-0.20.0-preview`
 
 Days you read, not minutes you log. Earmark is now a bookshelf first.

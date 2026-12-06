@@ -1352,7 +1352,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
   <div class="inner">
     <button data-go="s-shelf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4v16M9.5 4v16M14 5.5l3.8 14.5M3 20h18"/></svg>Bookshelf</button>
     <button id="n-plus" aria-label="Add hours"><span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></span></button>
-    <button data-go="s-home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 11 12 3.8l8.5 7.2"/><path d="M5.8 9.2V20h12.4V9.2"/><path d="M10 20v-5.5h4V20"/></svg>Home</button>
+    <button data-go="s-home" class="on" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 11 12 3.8l8.5 7.2"/><path d="M5.8 9.2V20h12.4V9.2"/><path d="M10 20v-5.5h4V20"/></svg>Home</button>
   </div>
 </nav>
 
@@ -1482,7 +1482,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
 <button class="updbar" id="updBar" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>Update available — tap to refresh</button>
 
 <!-- MEDAL DETAIL / EARNED -->
-<div class="earned" id="earned" role="dialog" aria-modal="true">
+<div class="earned" id="earned" role="dialog" aria-modal="true" aria-labelledby="eTitle">
   <div class="ebox">
     <h3 id="eTitle"></h3>
     <div class="emedal" id="eMedal"></div>
@@ -1572,7 +1572,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
   };
   /* ---- state: everything the app shows comes from here. A new account starts at zero. ---- */
   const KEY="earmark.state.v1";
-  const APP_VERSION="0.20.0";   // shown in Settings > About with a Beta tag
+  const APP_VERSION="0.20.1";   // shown in Settings > About with a Beta tag
   /* ---- beta settings: fill these in ---- */
   const FEEDBACK_URL="https://docs.google.com/forms/d/e/1FAIpQLSd0juSwRwq8oNXawAh7rJ79hCi84N0al5oX6bwg_KqX-gkqEw/viewform";   // "Send feedback"
   const FINAL_SURVEY_URL="https://docs.google.com/forms/d/e/1FAIpQLSfLebyfyRnXDIu-X4ERDeldCd_olUcJBbSbxtkAN0O6HENCbA/viewform";   // Settings > Help > Final thoughts survey
@@ -2699,7 +2699,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
     closeEarned();
     $$(".screen").forEach(s=>{ s.classList.toggle("active",s.id===id); s.style.transform=""; });
     const tab=TABS.has(id)?id:([...hist].reverse().find(x=>TABS.has(x))||"s-home");
-    $$(".nav button[data-go]").forEach(b=>b.classList.toggle("on",b.dataset.go===tab));
+    $$(".nav button[data-go]").forEach(b=>{ const on=b.dataset.go===tab; b.classList.toggle("on",on); if(on) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
     document.body.classList.toggle("can-back",hist.length>0);
     if(id==="s-shelf") renderShelfAll();
     if(id==="s-add"&&anim==="in-fwd") setAddAs(hist[hist.length-1]==="s-shelf"?(ST.shelfTab||"done"):"done");   // adding from a shelf adds to that shelf
