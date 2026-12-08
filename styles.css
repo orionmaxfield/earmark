@@ -2,6 +2,7 @@
   --bg: #0f1115; --card: #181b22; --card2: #20242d; --line: #2b303b;
   --text: #f2f4f8; --muted: #9aa3b2; --accent: #f2f4f8; --danger: #ff6b6b; --ok: #34c77b;
   --spiritual: #9d8cff; --social: #f5a524; --physical: #34c77b; --intellectual: #4aa3ff;
+  --emotional: #ff7eb6; --financial: #2ec4b6; --work: #ff8a5c; --home: #c9d36a;
   --radius: 16px;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }

@@ -5,7 +5,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  var AREAS = ["spiritual", "social", "physical", "intellectual"];
+  var AREAS = ["spiritual", "physical", "emotional", "social", "intellectual", "financial", "work", "home"];
   var REPEATS = ["none", "daily", "weekly", "monthly"];
   var MONTH_RULES = ["", "first-sat"]; // "" = the same day number each month; "first-sat" = the first Saturday
   var VERSION = 1;
@@ -30,6 +30,22 @@
   function firstSaturday(s, n) {
     var first = monthAt(s, n, 1);
     return addDays(first, (6 - parseYmd(first).getDay() + 7) % 7);
+  }
+  var DOWS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+  /* Month rules: "first-sat" (kept from 1.1.0) or "3-sat", "2-fri"... = the 1st to 4th of that weekday. */
+  function ruleOk(r) { return r === "first-sat" || (typeof r === "string" && /^[1-4]-(sun|mon|tue|wed|thu|fri|sat)$/.test(r)); }
+  function ruleParts(r) { return r === "first-sat" ? { k: 1, dow: 6 } : { k: +r.charAt(0), dow: DOWS.indexOf(r.slice(2)) }; }
+  /* The rule's day in the month n months after s's month. */
+  function ruleDate(s, n, rule) {
+    var p = ruleParts(rule), first = monthAt(s, n, 1);
+    return addDays(first, (p.dow - parseYmd(first).getDay() + 7) % 7 + 7 * (p.k - 1));
+  }
+  function isWeekend(s) { var d = parseYmd(s).getDay(); return d === 0 || d === 6; }
+  /* n weekdays (Mon to Fri) after s; n may be negative. */
+  function addWeekdays(s, n) {
+    var step = n < 0 ? -1 : 1;
+    for (var i = Math.abs(n); i > 0; i--) { do { s = addDays(s, step); } while (isWeekend(s)); }
+    return s;
   }
   function isTime(s) { return typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s); }
 
@@ -67,7 +83,8 @@
       createdAt: isYmd(g.createdAt) ? g.createdAt : today,
       completedAt: repeat === "none" && isYmd(g.completedAt) ? g.completedAt : "",
       history: (Array.isArray(g.history) ? g.history : []).filter(isYmd),
-      monthRule: repeat === "monthly" && g.monthRule === "first-sat" ? "first-sat" : "",
+      monthRule: repeat === "monthly" && ruleOk(g.monthRule) ? g.monthRule : "",
+      weekdays: repeat === "daily" && !!g.weekdays, // Monday to Friday only
       monthDay: 0,
       end: "",
       undo: null
@@ -75,10 +92,11 @@
     if (out.repeat !== "none" && !out.date) out.date = today;
     if (out.reminder && !out.date) out.date = today;
     if (out.reminder && isTime(g.end) && g.end > out.reminder) out.end = g.end; // an end time needs a start time
-    if (out.monthRule === "first-sat") {
-      // a date that is not a first Saturday moves to the next one
-      var sat = firstSaturday(out.date, 0);
-      out.date = sat >= out.date ? sat : firstSaturday(out.date, 1);
+    if (out.weekdays && isWeekend(out.date)) out.date = addWeekdays(out.date, 1);
+    if (out.monthRule) {
+      // a date that does not fit the rule moves to the next day that does
+      var sat = ruleDate(out.date, 0, out.monthRule);
+      out.date = sat >= out.date ? sat : ruleDate(out.date, 1, out.monthRule);
     } else if (out.repeat === "monthly") {
       // monthDay remembers "the 31st" while the date sits on Feb 28, so March goes back to the 31st
       var md = g.monthDay;
@@ -161,12 +179,13 @@
     if (repeat === "monthly") {
       var base = date || today, n = 1, next;
       var rule = opts && opts.rule, day = (opts && opts.day) || parseYmd(base).getDate();
-      do { next = rule === "first-sat" ? firstSaturday(base, n) : monthAt(base, n, day); n++; } while (next <= today);
+      do { next = rule ? ruleDate(base, n, rule) : monthAt(base, n, day); n++; } while (next <= today);
       return next;
     }
     var step = repeat === "weekly" ? 7 : 1;
     var d = addDays(date || today, step);
     while (d <= today) d = addDays(d, step);
+    if (repeat === "daily" && opts && opts.weekdays && isWeekend(d)) d = addWeekdays(d, 1);
     return d;
   }
 
@@ -191,7 +210,7 @@
     g.undo = { date: g.date, steps: JSON.parse(JSON.stringify(g.steps)), trigger: triggerStepId || "" };
     g.history.push(today);
     logAdd(state, g, "goal", null, today);
-    g.date = nextDate(g.date, g.repeat, today, { rule: g.monthRule, day: g.monthDay });
+    g.date = nextDate(g.date, g.repeat, today, { rule: g.monthRule, day: g.monthDay, weekdays: g.weekdays });
     g.steps.forEach(function (s) { s.done = false; s.doneAt = ""; });
     return { goal: g, rolled: true };
   }
@@ -313,6 +332,7 @@
   }
 
   function goalStreak(g, today) {
+    if (g.repeat === "daily" && g.weekdays) return runs(uniqSorted(g.history.filter(function (d) { return !isWeekend(d); })), isWeekend(today) ? addWeekdays(today, -1) : today, addWeekdays);
     if (g.repeat === "daily") return runs(uniqSorted(g.history), today, byDays);
     if (g.repeat === "weekly") return runs(uniqSorted(g.history.map(weekStart)), weekStart(today), byWeeks);
     if (g.repeat === "monthly") return runs(uniqSorted(g.history.map(monthStart)), monthStart(today), byMonths);
@@ -354,10 +374,10 @@
     } else {
       lines.push("DTSTART;VALUE=DATE:" + date);
     }
-    if (g.repeat === "daily") lines.push("RRULE:FREQ=DAILY");
+    if (g.repeat === "daily") lines.push(g.weekdays ? "RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR" : "RRULE:FREQ=DAILY");
     if (g.repeat === "weekly") lines.push("RRULE:FREQ=WEEKLY");
     if (g.repeat === "monthly") {
-      if (g.monthRule === "first-sat") lines.push("RRULE:FREQ=MONTHLY;BYDAY=1SA");
+      if (g.monthRule) { var rp = ruleParts(g.monthRule); lines.push("RRULE:FREQ=MONTHLY;BYDAY=" + rp.k + DOWS[rp.dow].slice(0, 2).toUpperCase()); }
       else if (g.monthDay > 28) { // "the 31st" means the last day in shorter months, not a skipped month
         var tail = [];
         for (var md = 28; md <= g.monthDay; md++) tail.push(md);
@@ -386,6 +406,37 @@
       { id: "seed-2027-christ-centered-book", title: "Read one Christ-centered book", area: "spiritual", repeat: "monthly",
         date: "2027-01-31", details: "One Christ-centered book each month, 12 for the year, to grow my understanding of the character of Christ. Finish by the last day of the month." }
     ]
+  }, {
+    key: "goals-2027",
+    goals: [
+      { id: "seed-2027-steps", title: "At least 10,000 steps a day", area: "physical", repeat: "daily", date: "2027-01-01" },
+      { id: "seed-2027-body-fat", title: "Body fat 13 to 15% by end of 2027", area: "physical", date: "2027-12-31" },
+      { id: "seed-2027-weight", title: "Weight 175 lbs", area: "physical", date: "2027-12-31", details: "Starting about 185 lbs." },
+      { id: "seed-2027-monthly-hike", title: "A hike at least once a month", area: "physical", repeat: "monthly", date: "2027-01-31",
+        details: "From January, winter included." },
+      { id: "seed-2027-love-myself", title: "Nightly: one thing I love about myself", area: "emotional", repeat: "daily", date: "2027-01-01",
+        details: "Each night, with best, worst and grateful." },
+      { id: "seed-2027-cbt-workbooks", title: "One CBT workbook a quarter", area: "emotional", date: "2027-12-31",
+        steps: ["Q1: Mind Over Mood", "Q2: Overcoming Low Self-Esteem", "Q3: Mindful Self-Compassion Workbook", "Q4: Self-Esteem (McKay and Fanning)"] },
+      { id: "seed-2027-scales", title: "Self-esteem and self-compassion scales", area: "emotional", repeat: "monthly", date: "2027-01-01",
+        details: "Once a month, with the temple inventory." },
+      { id: "seed-2027-date-catherine", title: "Weekly date with Catherine", area: "social", repeat: "weekly", date: "2027-01-03" },
+      { id: "seed-2027-hike-3rd-sat", title: "Hike (3rd Saturday)", area: "social", repeat: "monthly", monthRule: "3-sat", date: "2027-01-16" },
+      { id: "seed-2027-book-club", title: "Book club (2nd Friday)", area: "social", repeat: "monthly", monthRule: "2-fri", date: "2027-01-08" },
+      { id: "seed-2027-game-night", title: "Game night (4th Friday)", area: "social", repeat: "monthly", monthRule: "4-fri", date: "2027-01-22" },
+      { id: "seed-2027-book-a-week", title: "Finish a book every week", area: "intellectual", repeat: "weekly", date: "2027-01-03",
+        details: "52 for the year." },
+      { id: "seed-2027-age-of-brilliance", title: "Age of Brilliance master prompt for all 3 books", area: "intellectual", date: "2027-12-31",
+        steps: ["Q1: book 1 outlined", "Q2: book 2 outlined", "Q3: book 3 outlined", "Q4: style rules and test drafts"],
+        details: "By end of 2027: one book outlined each quarter, Q4 for style rules and test drafts." },
+      { id: "seed-2027-income", title: "2027 income: $57,000 expected, $80,000 stretch", area: "financial", date: "2027-12-31",
+        details: "About $57,000 expected, $80,000 stretch." },
+      { id: "seed-2027-5pm-stop", title: "Hard stop at 5 PM on weekdays", area: "work", repeat: "daily", weekdays: true, date: "2027-01-04",
+        details: "Once my normal schedule starts. No work on the phone after 5 PM." },
+      { id: "seed-2027-sunday-checkin", title: "Sunday check-in with Catherine", area: "home", repeat: "weekly", date: "2027-01-03",
+        details: "Wins, week ahead, money, decisions, one fun thing. Aim for 45 of 52 Sundays." },
+      { id: "seed-2027-yearly-review", title: "Yearly review", area: "home", date: "2027-01-03", details: "First Sunday of January." }
+    ]
   }];
 
   /* Returns how many goals were added (0 when there was nothing to do). */
@@ -412,13 +463,17 @@
       "Learn one new thing about a neighbor", "Put my phone away at meals", "Give one sincere compliment a day", "Host a game night"],
     physical: ["Walk 30 minutes", "Drink 8 glasses of water", "In bed by 10:30", "Hike a new trail",
       "Stretch for 10 minutes", "Three workouts this week", "Cook a healthy dinner", "No sugar for a week"],
+    emotional: ["Write one thing I love about myself", "Name my best, worst and grateful for today", "Do one workbook page", "Take a 10-minute quiet walk"],
+    financial: ["Review my budget for 15 minutes", "Log this week's income", "Cancel one thing I don't use", "Move money to savings"],
+    work: ["Stop work at 5 PM", "Plan tomorrow's top three", "Clear my inbox once, then close it", "No work on the phone tonight"],
+    home: ["Sunday check-in", "Plan one fun thing for the week", "Tidy one room for 15 minutes", "Cook dinner together"],
     intellectual: ["Read 20 pages", "Finish one book this month", "Learn 10 words in a new language", "Take an online course lesson",
       "Listen to a podcast episode and take notes", "Practice a skill for 20 minutes", "Write 300 words", "Review my budget"]
   };
 
   return {
     AREAS: AREAS, REPEATS: REPEATS, MONTH_RULES: MONTH_RULES, IDEAS: IDEAS, SEEDS: SEEDS, VERSION: VERSION,
-    monthAt: monthAt, firstSaturday: firstSaturday, applySeeds: applySeeds,
+    monthAt: monthAt, firstSaturday: firstSaturday, ruleOk: ruleOk, ruleDate: ruleDate, addWeekdays: addWeekdays, applySeeds: applySeeds,
     ymd: ymd, isYmd: isYmd, parseYmd: parseYmd, addDays: addDays, weekStart: weekStart, isTime: isTime, uid: uid,
     newState: newState, sanitizeState: sanitizeState, findGoal: findGoal,
     addGoal: addGoal, updateGoal: updateGoal, deleteGoal: deleteGoal, addStep: addStep,

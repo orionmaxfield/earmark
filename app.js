@@ -2,14 +2,16 @@
 (function () {
   "use strict";
   var L = window.GoalsLogic;
-  var APP_VERSION = "1.1.0";
+  var APP_VERSION = "1.2.0";
   var KEY = "goals.v1", LOCK_KEY = "goals.lock", FIRED_KEY = "goals.fired", UNLOCK_KEY = "goals.unlocked";
-  var AREA_NAMES = { spiritual: "Spiritual", social: "Social", physical: "Physical", intellectual: "Intellectual" };
+  var AREA_NAMES = { spiritual: "Spiritual", physical: "Physical", emotional: "Emotional", social: "Social", intellectual: "Intellectual", financial: "Financial", work: "Work", home: "Home" };
   /* The Repeat list. "monthly:first-sat" is saved as repeat "monthly" with monthRule "first-sat". */
-  var REPEAT_CHOICES = [["none", "Does not repeat"], ["daily", "Every day"], ["weekly", "Every week"],
-    ["monthly", "Every month"], ["monthly:first-sat", "First Saturday of every month"]];
+  var REPEAT_CHOICES = [["none", "Does not repeat"], ["daily", "Every day"], ["daily:weekdays", "Every weekday (Mon to Fri)"], ["weekly", "Every week"],
+    ["monthly", "Every month"], ["monthly:first-sat", "First Saturday of every month"], ["monthly:3-sat", "Third Saturday of every month"],
+    ["monthly:2-fri", "Second Friday of every month"], ["monthly:4-fri", "Fourth Friday of every month"]];
+  var RULE_NAMES = { "first-sat": "1st Saturday", "3-sat": "3rd Saturday", "2-fri": "2nd Friday", "4-fri": "4th Friday" };
   var PERIOD = { daily: "today", weekly: "this week", monthly: "this month" };
-  function repeatChoice(g) { return g.repeat === "monthly" && g.monthRule ? "monthly:" + g.monthRule : g.repeat || "none"; }
+  function repeatChoice(g) { return g.repeat === "monthly" && g.monthRule ? "monthly:" + g.monthRule : g.repeat === "daily" && g.weekdays ? "daily:weekdays" : g.repeat || "none"; }
 
   var app = document.getElementById("app");
   var state = load();
@@ -97,7 +99,7 @@
   function repeatChip(g) {
     if (g.repeat === "none") return "";
     var st = L.goalStreak(g, today());
-    return '<span class="chip">' + (g.repeat === "daily" ? "Daily" : g.repeat === "weekly" ? "Weekly" : g.monthRule === "first-sat" ? "Monthly, 1st Saturday" : "Monthly") + (st.current > 1 ? " · <b>" + st.current + "</b> in a row" : "") + "</span>";
+    return '<span class="chip">' + (g.repeat === "daily" ? (g.weekdays ? "Weekdays" : "Daily") : g.repeat === "weekly" ? "Weekly" : g.monthRule ? "Monthly, " + (RULE_NAMES[g.monthRule] || "set day") : "Monthly") + (st.current > 1 ? " · <b>" + st.current + "</b> in a row" : "") + "</span>";
   }
   function goalCard(g, showArea) {
     var p = L.goalProgress(g, today());
@@ -411,7 +413,7 @@
       });
       var rep = f.elements.repeat.value.split(":");
       var fields = { title: title, area: f.elements.area.value, steps: steps, date: f.elements.date.value, reminder: f.elements.reminder.value,
-        end: f.elements.end.value, repeat: rep[0], monthRule: rep[1] || "", details: f.elements.details.value, photo: formPhoto };
+        end: f.elements.end.value, repeat: rep[0], monthRule: rep[0] === "monthly" ? rep[1] || "" : "", weekdays: rep[1] === "weekdays", details: f.elements.details.value, photo: formPhoto };
       var saved = old ? L.updateGoal(state, id, fields, t) : L.addGoal(state, fields, t);
       if (!saved) { document.getElementById("f-err").hidden = false; return; }
       if (!save()) { // most likely the photo did not fit: keep the goal, drop the photo
@@ -539,7 +541,7 @@
   var seeded = L.applySeeds(state, today());
   if (seeded) save();
   render();
-  if (seeded && !isLocked()) toast(plural(seeded, "new goal") + " added under Spiritual, starting January 2027.");
+  if (seeded && !isLocked()) toast(plural(seeded, "new goal") + " added for 2027.");
   checkReminders();
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     navigator.serviceWorker.register("sw.js").catch(function () { /* the app works without it */ });

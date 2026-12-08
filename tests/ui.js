@@ -30,7 +30,7 @@ function ok(cond, name, extra) {
   // Sections 1 to 13 start from an empty app: mark the 2027 starter goals as already handed out.
   // Section 14 uses its own fresh phone, where they do arrive.
   await ctx.addInitScript(() => {
-    if (!localStorage.getItem("goals.v1")) localStorage.setItem("goals.v1", JSON.stringify({ v: 1, goals: [], log: [], settings: { notify: false, seeds: ["spiritual-2027"] } }));
+    if (!localStorage.getItem("goals.v1")) localStorage.setItem("goals.v1", JSON.stringify({ v: 1, goals: [], log: [], settings: { notify: false, seeds: ["spiritual-2027", "goals-2027"] } }));
   });
   let page = await ctx.newPage();
   const errors = [];
@@ -56,10 +56,10 @@ function ok(cond, name, extra) {
 
   /* 1. Home, empty */
   ok((await text("h1")) === "What are we working on today?", "home heading");
-  ok((await page.locator(".tile").count()) === 4, "four area tiles");
-  ok((await page.locator(".tile .name").allInnerTexts()).join() === "Spiritual,Social,Physical,Intellectual", "tile names");
-  ok((await page.locator(".tile .count").allInnerTexts()).join() === "0,0,0,0", "tiles start at 0");
-  ok((await page.locator(".idea").count()) === 4, "goal ideas shown");
+  ok((await page.locator(".tile").count()) === 8, "eight area tiles");
+  ok((await page.locator(".tile .name").allInnerTexts()).join() === "Spiritual,Physical,Emotional,Social,Intellectual,Financial,Work,Home", "tile names");
+  ok((await page.locator(".tile .count").allInnerTexts()).join() === "0,0,0,0,0,0,0,0", "tiles start at 0");
+  ok((await page.locator(".idea").count()) === 8, "goal ideas shown");
   ok(await page.locator("#add-goal").isVisible(), "add-goal button");
   await noSideScroll("home empty"); await shot("01-home-empty");
 
@@ -151,8 +151,8 @@ function ok(cond, name, extra) {
   await page.waitForSelector('[data-act="complete"]');
   await page.goto(base + "#/");
   ok((await text("#upcoming")).includes("Overdue") && (await page.locator("#upcoming .chip.warn").count()) === 1, "overdue goal flagged on Home");
-  const ideaTitle = await page.locator(".idea").nth(3).getAttribute("data-title");
-  await page.locator(".idea").nth(3).click();
+  const ideaTitle = await page.locator('.idea[data-area="intellectual"]').getAttribute("data-title");
+  await page.locator('.idea[data-area="intellectual"]').click();
   ok((await page.inputValue("#f-title")) === ideaTitle && await page.locator('input[name="area"][value="intellectual"]').isChecked(), "idea fills the new-goal form");
   await page.fill('input[name="step"]', "First step");
   await page.click('button[type=submit]');
@@ -202,7 +202,7 @@ function ok(cond, name, extra) {
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.goto(base + "#/");
-  ok((await page.locator(".tile .count").allInnerTexts()).join() === "0,0,0,0", "wiped: tiles back to 0");
+  ok((await page.locator(".tile .count").allInnerTexts()).join() === "0,0,0,0,0,0,0,0", "wiped: tiles back to 0");
   await page.goto(base + "#/settings");
   await page.setInputFiles("#import-file", backupPath);
   await page.waitForSelector("#dialog .sheet");
@@ -268,7 +268,7 @@ function ok(cond, name, extra) {
   await page.reload(); await page.waitForTimeout(500);
   await ctx.setOffline(true);
   await page.reload();
-  ok((await page.locator(".tile").count()) === 4 && (await page.locator('.tile[data-area="spiritual"] .count').innerText()) === "1", "opens offline with the goals");
+  ok((await page.locator(".tile").count()) === 8 && (await page.locator('.tile[data-area="spiritual"] .count').innerText()) === "1", "opens offline with the goals");
   await ctx.setOffline(false);
 
   /* 13. Small phone (320 wide) */
@@ -291,10 +291,10 @@ function ok(cond, name, extra) {
   page = await ctx2.newPage(); watch(page);
   await page.goto(base);
   await page.waitForSelector(".tiles");
-  ok((await text("#toast")).includes("3 new goals added under Spiritual"), "first open says the goals were added");
-  ok((await page.locator(".tile .count").allInnerTexts()).join() === "4,0,0,0", "Spiritual shows the old goal plus 3 new ones");
+  ok((await text("#toast")).includes("20 new goals added for 2027"), "first open says the goals were added");
+  ok((await page.locator(".tile .count").allInnerTexts()).join() === "4,4,3,4,2,1,1,2", "Spiritual shows the old goal plus 3 new ones");
   s = await state();
-  ok(s.goals.map((g) => g.id).join() === "old-1,seed-2027-christlike-attributes,seed-2027-temple,seed-2027-christ-centered-book", "the three goals are saved after the old one");
+  ok(s.goals.slice(0, 4).map((g) => g.id).join() === "old-1,seed-2027-christlike-attributes,seed-2027-temple,seed-2027-christ-centered-book", "the three goals are saved after the old one");
   ok(s.goals[0].title === "Old goal from before" && s.goals[0].steps[0].done && s.goals[0].details === "keep", "the old goal is untouched");
   await page.goto(base + "#/area/spiritual");
   const cards = await page.locator(".goal").allInnerTexts();
@@ -306,7 +306,7 @@ function ok(cond, name, extra) {
   await noSideScroll("spiritual with the 2027 goals"); await shot("11-spiritual-2027");
   await page.reload(); await page.waitForSelector(".goal");
   await page.goto(base + "#/"); await page.reload(); await page.waitForSelector(".tiles");
-  ok((await state()).goals.length === 4 && await page.locator("#toast").isHidden(), "reloading adds nothing more and says nothing");
+  ok((await state()).goals.length === 21 && await page.locator("#toast").isHidden(), "reloading adds nothing more and says nothing");
 
   // the temple goal: screen, calendar file, doing it
   await page.goto(base + "#/goal/seed-2027-temple");
@@ -334,7 +334,7 @@ function ok(cond, name, extra) {
   await page.click('a:has-text("Edit")');
   await page.waitForSelector("#f-rep");
   ok((await page.inputValue("#f-rep")) === "monthly:first-sat" && (await page.inputValue("#f-end")) === "15:00" && (await page.inputValue("#f-rem")) === "09:00", "edit form shows first Saturday, 9 to 3");
-  ok((await page.locator("#f-rep option").allInnerTexts()).join("|") === "Does not repeat|Every day|Every week|Every month|First Saturday of every month", "repeat choices");
+  ok((await page.locator("#f-rep option").allInnerTexts()).join("|") === "Does not repeat|Every day|Every weekday (Mon to Fri)|Every week|Every month|First Saturday of every month|Third Saturday of every month|Second Friday of every month|Fourth Friday of every month", "repeat choices");
   await noSideScroll("edit temple"); await shot("13-edit-temple");
   await page.fill("#f-details", "First Saturday. Bring a friend.");
   await page.click('button[type=submit]');
@@ -360,7 +360,7 @@ function ok(cond, name, extra) {
   await page.waitForSelector(".tabs");
   await page.reload(); await page.waitForSelector(".tabs");
   s = await state();
-  ok(!s.goals.some((g) => g.id === "seed-2027-christ-centered-book") && s.goals.length === 4, "a deleted starter goal does not come back");
+  ok(!s.goals.some((g) => g.id === "seed-2027-christ-centered-book") && s.goals.length === 21, "a deleted starter goal does not come back");
 
   // backup, wipe to a brand-new phone, restore: his data wins, nothing doubled
   await page.goto(base + "#/settings");
@@ -370,7 +370,7 @@ function ok(cond, name, extra) {
   const before2 = await stable();
   await page.evaluate(() => { localStorage.clear(); sessionStorage.setItem("t-wiped", "1"); });
   await page.reload(); await page.goto(base + "#/"); await page.waitForSelector(".tiles");
-  ok((await page.locator(".tile .count").allInnerTexts()).join() === "3,0,0,0", "a brand-new phone starts with the three goals");
+  ok((await page.locator(".tile .count").allInnerTexts()).join() === "3,4,3,4,2,1,1,2", "a brand-new phone starts with the three goals");
   await page.goto(base + "#/settings");
   await page.setInputFiles("#import-file", backup2);
   await page.waitForSelector("#dialog .sheet");
@@ -386,11 +386,11 @@ function ok(cond, name, extra) {
   await page.click("#dialog [data-yes]");
   await page.waitForSelector(".tiles");
   s = await state();
-  ok(s.goals.length === 4 && s.goals[0].id === "b1" && s.goals.filter((g) => g.id.indexOf("seed-2027-") === 0).length === 3, "an old backup is restored whole and gets the three goals once");
+  ok(s.goals.length === 21 && s.goals[0].id === "b1" && s.goals.filter((g) => g.id.indexOf("seed-2027-") === 0).length === 20, "an old backup is restored whole and gets the three goals once");
   [backup2, oldBackup].forEach((f) => { try { fs.unlinkSync(f); } catch (e) { /* fine */ } });
 
   await page.setViewportSize({ width: 320, height: 568 });
-  for (const [n, h] of [["spiritual", "#/area/spiritual"], ["temple", "#/goal/seed-2027-temple"], ["temple edit", "#/edit/seed-2027-temple"], ["home", "#/"]]) {
+  for (const [n, h] of [["spiritual", "#/area/spiritual"], ["social", "#/area/social"], ["work stop", "#/goal/seed-2027-5pm-stop"], ["work edit", "#/edit/seed-2027-5pm-stop"], ["temple", "#/goal/seed-2027-temple"], ["temple edit", "#/edit/seed-2027-temple"], ["home", "#/"]]) {
     await page.goto(base + h); await page.waitForTimeout(80);
     await noSideScroll(n + " with the 2027 goals at 320"); await shot("320-2027-" + n.replace(" ", "-"));
   }

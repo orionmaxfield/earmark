@@ -1,6 +1,6 @@
 # Goals
 
-A personal goal tracker: four areas of growth (Spiritual, Social, Physical, Intellectual), steps with
+A personal goal tracker: eight areas (Spiritual, Physical, Emotional, Social, Intellectual, Financial, Work, Home), steps with
 progress bars, repeating goals (daily, weekly, monthly), streaks, a weekly view, reminders, photos, and a
 backup file. Phone-first, dark, installable (Add to Home Screen).
 
@@ -28,6 +28,9 @@ already there is changed or removed. To add another set, append to `SEEDS` with 
 - `spiritual-2027`: Christlike attributes inventory (monthly from Jan 1, 2027); Temple, then lunch out
   (first Saturday, 9 AM to 3 PM, from Jan 2, 2027); Read one Christ-centered book (monthly, due the last
   day of the month, from Jan 31, 2027).
+
+- `goals-2027` (1.2.0): the other 17 goals for 2027 across Physical, Emotional, Social, Intellectual, Financial,
+  Work and Home. 1.2.0 also adds month rules like `3-sat` / `2-fri` / `4-fri` and `weekdays: true` on daily goals.
 
 ## Deploy
 
