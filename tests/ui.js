@@ -395,6 +395,82 @@ function ok(cond, name, extra) {
     await noSideScroll(n + " with the 2027 goals at 320"); await shot("320-2027-" + n.replace(" ", "-"));
   }
 
+  /* 15. 2.0.0: check-in, numbers, progress, goals by year, summary (a phone holding 1.2.0 data) */
+  const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"] });
+  await ctx3.addInitScript((t) => {
+    if (!localStorage.getItem("goals.v1")) localStorage.setItem("goals.v1", JSON.stringify({ v: 1, log: [], settings: { notify: false, seeds: ["spiritual-2027"] }, goals: [
+      { id: "d1", title: "Old daily walk", area: "physical", steps: [], date: t, reminder: "", details: "", photo: "", repeat: "daily", createdAt: t, completedAt: "", history: [] },
+      { id: "w1", title: "Old weekly call", area: "social", repeat: "weekly", date: t, createdAt: t },
+      { id: "seed-2027-temple", title: "Temple with Dad", area: "spiritual", repeat: "monthly", monthRule: "first-sat", date: "2027-01-02", createdAt: t }] }));
+  }, todayYmd);
+  page = await ctx3.newPage(); watch(page);
+  const Y = +todayYmd.slice(0, 4);
+  await page.goto(base + "#/checkin"); await page.waitForSelector("h1");
+  s = await state();
+  ok(s.goals.length === 20 && s.goals[0].id === "d1" && s.goals[2].title === "Temple with Dad" && s.goals[0].year === Y && s.settings.seeds.join() === "spiritual-2027,goals-2027,types-2027", "old data kept, new fields filled in", JSON.stringify(s.settings));
+  ok((await page.locator("#tabbar a").count()) === 5 && (await page.inputValue("#year-pick")) === String(Y), "check-in opens on this year");
+  ok((await page.locator('[data-act="check"]').count()) === 2, "this year's two goals are listed");
+  await page.click('[data-act="check"][data-id="d1"]');
+  ok((await page.locator('[data-act="check"][data-id="d1"]').getAttribute("aria-checked")) === "true" && (await state()).goals[0].history.join() === todayYmd, "one tap marks today done");
+  await shot("15-checkin"); await noSideScroll("check-in");
+  await page.reload(); await page.waitForSelector('[data-act="check"]');
+  await page.click('[data-act="check"][data-id="d1"]');
+  s = await state();
+  ok(s.goals[0].history.length === 0 && s.goals[0].date === todayYmd && s.log.length === 0, "a second tap after a reload takes it back");
+  await page.click('[data-act="check"][data-id="w1"]');
+  ok((await page.locator('[data-act="check"][data-id="w1"]').getAttribute("aria-checked")) === "true", "weekly goal done for this week");
+  if (Y < 2027) {
+    await page.selectOption("#year-pick", "2027");
+    ok((await page.locator('ul[data-group="daily"] [data-act="check"]:not([disabled]), ul[data-group="weekly"] [data-act="check"]:not([disabled]), ul[data-group="monthly"] [data-act="check"]:not([disabled])').count()) === 0 && (await page.locator('[data-act="check"][disabled]').count()) >= 10, "2027 goals wait for their start date");
+    ok((await page.locator('ul[data-group="daily"] li').first().innerText()).includes("Starts"), "the row says when it starts");
+  } else await page.selectOption("#year-pick", "2027");
+  ok((await page.locator('[data-form="entry"]').count()) === 3, "three number goals have a box");
+  await page.fill('[data-form="entry"][data-id="seed-2027-weight"] input', "abc"); await page.click('[data-form="entry"][data-id="seed-2027-weight"] button');
+  ok((await state()).goals.find((g) => g.id === "seed-2027-weight").entries.length === 0, "letters are not saved as a number");
+  await page.fill('[data-form="entry"][data-id="seed-2027-weight"] input', "183.5"); await page.click('[data-form="entry"][data-id="seed-2027-weight"] button');
+  s = await state();
+  ok(JSON.stringify(s.goals.find((g) => g.id === "seed-2027-weight").entries) === JSON.stringify([{ d: todayYmd, v: 183.5 }]) && (await text('[data-form="entry"][data-id="seed-2027-weight"] p')).includes("Now 183.5 lbs"), "a number is saved for today");
+  const q = page.locator('[data-act="qstep"]').first(); await q.click();
+  ok((await page.locator('[data-act="qstep"]').first().getAttribute("aria-checked")) === "true", "a quarterly milestone ticks");
+  await page.locator('[data-act="qstep"]').first().click();
+  await shot("15-checkin-2027"); await noSideScroll("check-in 2027");
+
+  await page.goto(base + "#/progress"); await page.waitForSelector("#summary");
+  ok((await page.inputValue("#year-pick")) === "2027" && (await page.locator("[data-area-progress]").count()) === 8, "progress shows the eight areas for the picked year");
+  ok((await page.locator(".spark").count()) === 1, "the weight goal has a trend line");
+  ok((await text("#summary")).includes("Weight 175 lbs:") && (await text("#summary")).includes("SPIRITUAL"), "monthly summary lists the goals");
+  await page.click('[data-act="copysum"]'); await page.waitForTimeout(150);
+  ok((await page.evaluate(() => navigator.clipboard.readText())).startsWith("Goals: "), "Copy puts the summary on the clipboard");
+  const [dl3] = await Promise.all([page.waitForEvent("download"), page.click('[data-act="dlsum"]')]);
+  ok(/^goals-2027-\d\d\.txt$/.test(dl3.suggestedFilename()), "Download saves a text file", dl3.suggestedFilename());
+  await shot("15-progress"); await noSideScroll("progress");
+  await page.selectOption("#year-pick", String(Y)); await page.waitForSelector("#summary");
+  ok((await text('[data-area-progress="social"]')).toLowerCase().includes("100% on track"), "this year's weekly goal shows on track");
+
+  await page.goto(base + "#/settings"); await page.click('a[href="#/manage"]'); await page.waitForSelector("[data-manage]");
+  await page.selectOption("#year-pick", "2027");
+  ok((await page.locator("[data-manage]").count()) === 18, "goals by year lists the 18 goals for 2027");
+  await page.click('[data-manage="seed-2027-steps"] [data-act="retire"]');
+  ok((await state()).goals.find((g) => g.id === "seed-2027-steps").retired === true && (await text('[data-manage="seed-2027-steps"]')).includes("Retired"), "retire keeps the goal, marked retired");
+  await shot("15-manage"); await noSideScroll("goals by year");
+  await page.click('[data-manage="seed-2027-weight"] a'); await page.waitForSelector("#f-target");
+  ok((await page.inputValue("#f-target")) === "175" && (await page.inputValue("#f-year")) === "2027" && (await page.inputValue("#f-kind")) === "number", "edit shows year, type and target");
+  await page.fill("#f-target", "172"); await page.click('button[type="submit"]'); await page.waitForSelector("#pct");
+  s = await state();
+  ok(s.goals.find((g) => g.id === "seed-2027-weight").target === 172 && s.goals.find((g) => g.id === "seed-2027-weight").entries.length === 1, "target edited, entries kept");
+  await shot("15-form"); 
+  await page.goto(base + "#/manage"); await page.waitForSelector('[data-act="copyyear"]');
+  await page.click('[data-act="copyyear"]'); await page.click("#dialog [data-yes]"); await page.waitForTimeout(100);
+  s = await state();
+  ok(s.goals.filter((g) => g.year === 2028).length === 17 && s.goals.filter((g) => g.year === 2027).length === 18 && (await page.inputValue("#year-pick")) === "2028", "a new year starts from copies (retired one left out), old year untouched");
+  await page.goto(base + "#/"); await page.waitForSelector(".tiles");
+  ok((await page.locator('.tile[data-area="physical"] .count').innerText()) === "7", "home counts active goals without the retired one", await page.locator('.tile[data-area="physical"] .count').innerText());
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const [n, h] of [["checkin", "#/checkin"], ["progress", "#/progress"], ["manage", "#/manage"], ["form", "#/edit/seed-2027-weight"]]) {
+    await page.goto(base + h); await page.waitForTimeout(80);
+    await noSideScroll(n + " at 320"); await shot("320-15-" + n);
+  }
+
   ok(errors.length === 0, "no page errors, console errors or browser dialogs", errors.join(" | "));
   await browser.close(); server.close();
   [photoPath, backupPath, junk, icsPath].forEach((f) => { try { fs.unlinkSync(f); } catch (e) { /* fine */ } });

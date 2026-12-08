@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var L = window.GoalsLogic;
-  var APP_VERSION = "1.2.0";
+  var APP_VERSION = "2.0.0";
   var KEY = "goals.v1", LOCK_KEY = "goals.lock", FIRED_KEY = "goals.fired", UNLOCK_KEY = "goals.unlocked";
   var AREA_NAMES = { spiritual: "Spiritual", physical: "Physical", emotional: "Emotional", social: "Social", intellectual: "Intellectual", financial: "Financial", work: "Work", home: "Home" };
   /* The Repeat list. "monthly:first-sat" is saved as repeat "monthly" with monthRule "first-sat". */
@@ -20,6 +20,25 @@
   var ideaSeed = Math.floor(Math.random() * 1000);
 
   function today() { return L.ymd(new Date()); }
+  var TYPE_NAMES = { daily: "Daily", weekly: "Weekly", monthly: "Monthly", quarterly: "Quarterly milestones", number: "Number toward a target", once: "One time" };
+  var pickedYear = 0;      // the year shown on Check-in, Progress and Goals by year (0 = pick for me)
+  var pickedMonth = 0;     // the month in the monthly summary
+  function thisYear() { return new Date().getFullYear(); }
+  function viewYear() {
+    if (pickedYear) return pickedYear;
+    var ys = L.years(state), now = thisYear();
+    if (ys.indexOf(now) >= 0 && L.yearGoals(state, now).length) return now;
+    var later = ys.filter(function (y) { return y > now; });
+    return later.length ? later[0] : now;
+  }
+  function isPastYear(y) { return y < thisYear(); }
+  function yearPicker() {
+    var ys = L.years(state), y = viewYear();
+    if (ys.indexOf(y) < 0) ys = ys.concat([y]).sort();
+    return '<label for="year-pick" class="small" style="margin:0 0 6px">Year</label><select id="year-pick" aria-label="Year">' + ys.map(function (v) {
+      return '<option value="' + v + '"' + (v === y ? " selected" : "") + ">" + v + (isPastYear(v) ? " (past, read-only)" : "") + "</option>"; }).join("") + "</select>";
+  }
+  function pctText(t) { return t.pct === null ? "" : t.pct + "% on track"; }
 
   /* ---------- storage ---------- */
   function load() {
@@ -231,6 +250,12 @@
       '<div><label for="f-rem">Reminder</label><input id="f-rem" type="time" name="reminder" value="' + esc(v.reminder || "") + '"></div></div>' +
       '<label for="f-end">Ends at (optional, needs a reminder time)</label><input id="f-end" type="time" name="end" value="' + esc(v.end || "") + '">' +
       '<label for="f-rep">Repeat</label><select id="f-rep" name="repeat">' + REPEAT_CHOICES.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === repeatChoice(v) ? " selected" : "") + ">" + r[1] + "</option>"; }).join("") + "</select>" +
+      '<div class="two"><div><label for="f-year">Year</label><input id="f-year" type="text" inputmode="numeric" name="year" maxlength="4" value="' + esc(v.year || viewYear()) + '"></div>' +
+      '<div><label for="f-kind">Type</label><select id="f-kind" name="kind"><option value="check"' + (!v.kind || v.kind === "check" ? " selected" : "") + '>Yes / no (uses Repeat)</option><option value="quarterly"' + (v.kind === "quarterly" ? " selected" : "") + '>Quarterly milestones (steps)</option><option value="number"' + (v.kind === "number" ? " selected" : "") + ">Number toward a target</option></select></div></div>" +
+      '<div class="two"><div><label for="f-target">Target (number or times a year)</label><input id="f-target" type="text" inputmode="decimal" name="target" value="' + esc(v.target == null ? "" : v.target) + '"></div>' +
+      '<div><label for="f-stretch">Stretch target</label><input id="f-stretch" type="text" inputmode="decimal" name="stretch" value="' + esc(v.stretch == null ? "" : v.stretch) + '"></div></div>' +
+      '<div class="two"><div><label for="f-start">Starting number</label><input id="f-start" type="text" inputmode="decimal" name="start" value="' + esc(v.start == null ? "" : v.start) + '"></div>' +
+      '<div><label for="f-unit">Unit (lbs, %, $)</label><input id="f-unit" type="text" name="unit" maxlength="12" autocomplete="off" value="' + esc(v.unit || "") + '"></div></div>' +
       '<label for="f-details">Details</label><textarea id="f-details" name="details" maxlength="5000" placeholder="Why it matters, notes, anything.">' + esc(v.details || "") + "</textarea>" +
       '<div class="label">Photo</div><div class="photo-pick"><span id="f-photo">' + (formPhoto ? '<img src="' + formPhoto + '" alt="Chosen photo">' : "") + "</span>" +
       '<label class="btn sm" style="margin:0;color:var(--text)">Choose photo<input type="file" accept="image/*" id="f-file" hidden></label>' +
@@ -267,10 +292,104 @@
     return h;
   }
 
+  function checkRow(g, t, readOnly) {
+    var done = g.repeat === "none" ? !!g.completedAt : L.isDoneForNow(g, t), started = L.hasStarted(g, t);
+    var st = L.goalStreak(g, t), sub = !started ? "Starts " + fmtDate(g.startDate) : (st.current > 1 ? st.current + " in a row" : "");
+    return '<li style="--c:var(--' + g.area + ')"><button type="button" class="step" role="checkbox" aria-checked="' + done + '" data-act="check" data-id="' + esc(g.id) + '"' +
+      (readOnly || !started ? " disabled" : "") + '><span class="box"></span><span class="grow"><span class="txt">' + esc(g.title) + "</span>" +
+      (sub ? '<span class="muted small" style="display:block">' + esc(sub) + "</span>" : "") + "</span></button></li>";
+  }
+  function checkinScreen() {
+    var t = today(), y = viewYear(), ro = isPastYear(y), goals = L.yearGoals(state, y);
+    var h = "<h1>Check-in</h1>" + yearPicker();
+    if (ro) h += '<p class="muted small" style="margin-top:10px">' + y + " is over, so it is read-only.</p>";
+    if (!goals.length) return h + '<div class="empty" style="margin-top:14px">No goals for ' + y + ' yet. Add one, or start the year from last year\'s goals in Settings.</div>';
+    [["daily", "Today"], ["weekly", "This week"], ["monthly", "This month"], ["once", "One time"]].forEach(function (grp) {
+      var list = goals.filter(function (g) { return L.goalType(g) === grp[0] && (grp[0] !== "once" || !g.steps.length); });
+      if (!list.length) return;
+      h += "<h2>" + grp[1] + '</h2><ul class="steps" data-group="' + grp[0] + '">' + list.map(function (g) { return checkRow(g, t, ro); }).join("") + "</ul>";
+    });
+    var miles = goals.filter(function (g) { return g.steps.length && (L.goalType(g) === "quarterly" || L.goalType(g) === "once"); });
+    if (miles.length) h += "<h2>Milestones</h2>";
+    miles.forEach(function (g) {
+      h += '<div class="card" style="margin-bottom:10px;--c:var(--' + g.area + ')"><a href="#/goal/' + esc(g.id) + '"><b>' + esc(g.title) + '</b></a><ul class="steps" style="margin-top:10px">' + g.steps.map(function (s) {
+        return '<li><button type="button" class="step" role="checkbox" aria-checked="' + s.done + '" data-act="qstep" data-goal="' + esc(g.id) + '" data-id="' + esc(s.id) + '"' + (ro ? " disabled" : "") + '><span class="box"></span><span class="txt">' + esc(s.text) + "</span></button></li>";
+      }).join("") + "</ul></div>";
+    });
+    var nums = goals.filter(function (g) { return L.goalType(g) === "number"; });
+    if (nums.length) h += "<h2>Numbers</h2>";
+    nums.forEach(function (g) {
+      var cur = L.currentValue(g), last = g.entries.length ? g.entries[g.entries.length - 1] : null;
+      h += '<form class="card" data-form="entry" data-id="' + esc(g.id) + '" style="margin-bottom:10px;border-left:4px solid var(--' + g.area + ')"><label for="n-' + esc(g.id) + '" style="margin-top:0;color:var(--text)"><b>' + esc(g.title) + "</b></label>" +
+        '<p class="muted small">' + (cur === null ? "No number yet" : "Now " + esc(L.fmtNum(cur, g.unit))) + (last ? " (" + esc(fmtDate(last.d)) + ")" : "") + " · target " + esc(L.fmtNum(g.target, g.unit)) + (g.stretch !== null ? " · stretch " + esc(L.fmtNum(g.stretch, g.unit)) : "") + "</p>" +
+        (ro ? "" : '<div class="steprow" style="margin:0"><input type="text" inputmode="decimal" name="value" id="n-' + esc(g.id) + '" autocomplete="off" placeholder="Today\'s number' + (g.unit ? " (" + esc(g.unit) + ")" : "") + '"><button type="submit" style="width:auto;padding:0 16px;font-size:16px;color:var(--text)">Save</button></div>') + "</form>";
+    });
+    return h;
+  }
+
+  function spark(g) {
+    var pts = g.entries.map(function (e) { return e.v; });
+    if (g.start !== null) pts.unshift(g.start);
+    if (pts.length < 2) return "";
+    var lo = Math.min.apply(null, pts.concat(g.target !== null ? [g.target] : [])), hi = Math.max.apply(null, pts.concat(g.target !== null ? [g.target] : []));
+    var span = hi - lo || 1, W = 240, H = 44;
+    function yy(v) { return (H - 4 - (v - lo) / span * (H - 8)).toFixed(1); }
+    var line = pts.map(function (v, i) { return (i / (pts.length - 1) * W).toFixed(1) + "," + yy(v); }).join(" ");
+    return '<svg class="spark" viewBox="0 0 ' + W + " " + H + '" width="100%" height="44" preserveAspectRatio="none" role="img" aria-label="Trend from ' + esc(L.fmtNum(pts[0], g.unit)) + " to " + esc(L.fmtNum(pts[pts.length - 1], g.unit)) + '">' +
+      (g.target !== null ? '<line x1="0" x2="' + W + '" y1="' + yy(g.target) + '" y2="' + yy(g.target) + '" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/>' : "") +
+      '<polyline fill="none" stroke="var(--c)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + line + '"/></svg>';
+  }
+  function progressScreen() {
+    var t = today(), y = viewYear(), goals = L.yearGoals(state, y);
+    var h = "<h1>Progress</h1>" + yearPicker();
+    if (!goals.length) h += '<div class="empty" style="margin-top:14px">No goals for ' + y + " yet.</div>";
+    L.AREAS.forEach(function (a) {
+      var list = goals.filter(function (g) { return g.area === a; });
+      if (!list.length) return;
+      var at = L.areaOnTrack(state, y, a, t);
+      h += '<div data-area-progress="' + a + '" style="--c:var(--' + a + ')"><h2 style="color:var(--c)">' + AREA_NAMES[a] + (at.pct !== null ? " · " + at.pct + "% on track" : "") + "</h2>" + (at.pct !== null ? bar(at.pct) : "") +
+        '<div class="list" style="margin-top:10px">' + list.map(function (g) {
+          var tr = L.onTrack(g, t), st = L.goalStreak(g, t), type = L.goalType(g);
+          return '<a class="card goal" href="#/goal/' + esc(g.id) + '"><div class="title">' + esc(g.title) + '</div><div class="meta"><span class="chip">' + TYPE_NAMES[type] + "</span>" +
+            (tr.pct !== null ? '<span class="chip"><b>' + tr.pct + "%</b> on track</span>" : "") + '<span class="chip" style="white-space:normal">' + esc(tr.note.replace(/\d{4}-\d\d-\d\d/, function (d) { return fmtDate(d); })) + "</span>" +
+            (type === "daily" ? '<span class="chip">Streak <b>' + st.current + "</b> · best " + st.best + "</span>" : "") + "</div>" +
+            (type === "number" ? spark(g) : "") + (tr.pct !== null ? bar(tr.pct, true) : "") + "</a>";
+        }).join("") + "</div></div>";
+    });
+    var m = pickedMonth || (y === thisYear() ? new Date().getMonth() + 1 : 1);
+    h += '<h2>Monthly summary</h2><div class="card"><label for="month-pick" style="margin-top:0">Month</label><select id="month-pick">' + L.MONTH_NAMES.map(function (n, i) {
+      return '<option value="' + (i + 1) + '"' + (i + 1 === m ? " selected" : "") + ">" + n + " " + y + "</option>"; }).join("") + "</select>" +
+      '<pre id="summary" class="small" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 0;font:inherit;font-size:14px;color:var(--muted)">' + esc(L.monthSummary(state, y, m, t)) + "</pre>" +
+      '<div class="btns"><button type="button" class="btn grow" data-act="copysum">Copy</button><button type="button" class="btn grow" data-act="dlsum">Download</button></div></div>';
+    return h;
+  }
+
+  function manageScreen() {
+    var y = viewYear(), ro = isPastYear(y), goals = L.yearGoals(state, y, true), ys = L.years(state);
+    var last = ys.length ? ys[ys.length - 1] : thisYear(), next = Math.max(last, thisYear()) + 1;
+    var h = backLink("#/settings", "Settings") + "<h1>Goals by year</h1>" + yearPicker();
+    if (ro) h += '<p class="muted small" style="margin-top:10px">' + y + " is over, so its goals are read-only. Copy them into a new year to keep going.</p>";
+    if (!goals.length) h += '<div class="empty" style="margin-top:14px">No goals for ' + y + " yet.</div>";
+    L.AREAS.forEach(function (a) {
+      var list = goals.filter(function (g) { return g.area === a; });
+      if (!list.length) return;
+      h += '<h2 style="color:var(--' + a + ')">' + AREA_NAMES[a] + '</h2><div class="list">' + list.map(function (g) {
+        return '<div class="card" data-manage="' + esc(g.id) + '" style="border-left:4px solid var(--' + a + ')' + (g.retired ? ";opacity:.6" : "") + '"><div class="title" style="font-weight:600;overflow-wrap:anywhere">' + esc(g.title) + '</div>' +
+          '<div class="meta"><span class="chip">' + TYPE_NAMES[L.goalType(g)] + "</span>" + (g.target !== null ? '<span class="chip">Target ' + esc(L.fmtNum(g.target, g.unit)) + "</span>" : "") +
+          '<span class="chip">From ' + esc(fmtDate(g.startDate)) + "</span>" + (g.retired ? '<span class="chip warn">Retired</span>' : "") + "</div>" +
+          (ro ? "" : '<div class="btns" style="margin-top:6px"><a class="btn sm" href="#/edit/' + esc(g.id) + '">Edit</a><button type="button" class="btn sm" data-act="retire" data-id="' + esc(g.id) + '">' + (g.retired ? "Bring back" : "Retire") + "</button></div>") + "</div>";
+      }).join("") + "</div>";
+    });
+    h += '<div class="btns"><a class="btn primary block" href="#/new">+ Add a goal</a></div>';
+    if (L.yearGoals(state, last).length) h += '<h2>New year</h2><div class="card"><p class="muted small">Start ' + next + " with fresh copies of the " + last + " goals (retired ones are left out). Then edit them. " + last + ' stays as it is.</p><div class="btns"><button type="button" class="btn grow" data-act="copyyear" data-from="' + last + '" data-to="' + next + '">Start ' + next + " from " + last + "</button></div></div>";
+    return h;
+  }
+
   function settingsScreen() {
     var hasLock = !!localStorage.getItem(LOCK_KEY);
     var canNotify = "Notification" in window;
     var h = backLink("#/", "Home") + "<h1>Settings</h1>" +
+      '<h2>Goals</h2><div class="card"><p class="muted small">Add, edit or retire goals, and start a new year from last year\'s goals.</p><div class="btns"><a class="btn grow" href="#/manage">Goals by year</a></div></div>' +
       '<h2>Backup</h2><div class="card"><p class="muted small">Your goals are saved on this device only. Save a backup file now and then, and use it to move to a new phone.</p>' +
       '<div class="btns"><button type="button" class="btn grow" data-act="export">Save a backup</button>' +
       '<label class="btn grow" style="margin:0;color:var(--text)">Restore a backup<input type="file" accept="application/json,.json" id="import-file" hidden></label></div></div>' +
@@ -308,6 +427,9 @@
       case "new": html = formScreen(null, L.AREAS.indexOf(parts[1]) >= 0 ? parts[1] : ""); tab = "new"; form = true; break;
       case "edit": var g = L.findGoal(state, parts[1]); html = g ? formScreen(g) : notFound(); form = !!g; break;
       case "week": html = weekScreen(parts[1]); tab = "week"; break;
+      case "checkin": html = checkinScreen(); tab = "checkin"; break;
+      case "progress": html = progressScreen(); tab = "progress"; break;
+      case "manage": html = manageScreen(); tab = ""; break;
       case "settings": html = settingsScreen(); tab = ""; break;
       default: html = notFound();
     }
@@ -382,6 +504,38 @@
       toast("Backup saved to your downloads.");
     }
     else if (act === "notify") { toggleNotify(); }
+    else if (act === "check") {
+      if (isPastYear(viewYear())) return;
+      var ck = L.checkOff(state, el.getAttribute("data-id"), t);
+      if (!ck) return;
+      save(); render();
+      var again = app.querySelector('[data-act="check"][data-id="' + el.getAttribute("data-id") + '"]'); if (again) again.focus();
+    }
+    else if (act === "qstep") {
+      if (isPastYear(viewYear())) return;
+      if (L.toggleStep(state, el.getAttribute("data-goal"), el.getAttribute("data-id"), t)) { save(); render(); }
+    }
+    else if (act === "retire") {
+      g = L.findGoal(state, el.getAttribute("data-id"));
+      if (!g || isPastYear(g.year)) return;
+      g.retired = !g.retired; save(); render();
+      toast(g.retired ? "Retired. Its history is kept." : "Brought back.");
+    }
+    else if (act === "copyyear") {
+      var from = +el.getAttribute("data-from"), to = +el.getAttribute("data-to");
+      confirmDialog("Start " + to + "?", "This adds fresh copies of the " + from + " goals for " + to + ". Nothing in " + from + " changes.", "Start " + to, false).then(function (yes) {
+        if (!yes) return;
+        var n = L.copyYear(state, from, to, today());
+        if (!save()) return;
+        pickedYear = to; render(); toast(plural(n, "goal") + " copied into " + to + ".");
+      });
+    }
+    else if (act === "copysum" || act === "dlsum") {
+      var txt = document.getElementById("summary").textContent, mm = +document.getElementById("month-pick").value;
+      if (act === "dlsum") { download("goals-" + viewYear() + "-" + (mm < 10 ? "0" : "") + mm + ".txt", txt, "text/plain"); toast("Summary saved to your downloads."); }
+      else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast("Summary copied."); }, function () { toast("Could not copy here. Use Download."); });
+      else toast("Could not copy here. Use Download.");
+    }
     else if (act === "unlockoff") {
       confirmDialog("Turn off the passcode?", "The app will open without asking.", "Turn off", true).then(function (yes) {
         if (yes) { localStorage.removeItem(LOCK_KEY); render(); }
@@ -413,7 +567,9 @@
       });
       var rep = f.elements.repeat.value.split(":");
       var fields = { title: title, area: f.elements.area.value, steps: steps, date: f.elements.date.value, reminder: f.elements.reminder.value,
-        end: f.elements.end.value, repeat: rep[0], monthRule: rep[0] === "monthly" ? rep[1] || "" : "", weekdays: rep[1] === "weekdays", details: f.elements.details.value, photo: formPhoto };
+        end: f.elements.end.value, repeat: rep[0], monthRule: rep[0] === "monthly" ? rep[1] || "" : "", weekdays: rep[1] === "weekdays",
+        year: /^\d{4}$/.test(f.elements.year.value.trim()) ? +f.elements.year.value.trim() : (old ? old.year : undefined), kind: f.elements.kind.value,
+        target: f.elements.target.value, stretch: f.elements.stretch.value, start: f.elements.start.value, unit: f.elements.unit.value, details: f.elements.details.value, photo: formPhoto };
       var saved = old ? L.updateGoal(state, id, fields, t) : L.addGoal(state, fields, t);
       if (!saved) { document.getElementById("f-err").hidden = false; return; }
       if (!save()) { // most likely the photo did not fit: keep the goal, drop the photo
@@ -421,6 +577,11 @@
         toast("Saved without the photo. This phone's storage for the app is full.");
       } else toast(old ? "Changes saved." : "Goal added.");
       go("#/goal/" + saved.id);
+    }
+    else if (kind === "entry") {
+      if (isPastYear(viewYear())) return;
+      if (L.num(f.elements.value.value) === null) { toast("Type a number first."); f.elements.value.focus(); return; }
+      if (L.setEntry(state, f.getAttribute("data-id"), f.elements.value.value, t)) { save(); render(); toast("Number saved for today."); }
     }
     else if (kind === "lock") {
       var code = f.elements.code.value;
@@ -453,6 +614,8 @@
       }).catch(function () { toast("That photo could not be opened. Try a different one."); });
       e.target.value = "";
     }
+    if (e.target.id === "year-pick") { pickedYear = +e.target.value; pickedMonth = 0; render(); }
+    if (e.target.id === "month-pick") { pickedMonth = +e.target.value; render(); }
     if (e.target.id === "import-file" && e.target.files[0]) {
       var file = e.target.files[0];
       e.target.value = "";
@@ -539,7 +702,7 @@
   if (!location.hash) history.replaceState(null, "", "#/");
   lastHash = location.hash;
   var seeded = L.applySeeds(state, today());
-  if (seeded) save();
+  save(); // also keeps the fields 2.0.0 fills in for older goals (year, start date, type)
   render();
   if (seeded && !isLocked()) toast(plural(seeded, "new goal") + " added for 2027.");
   checkReminders();

@@ -371,7 +371,7 @@ test("seed: adds the three Spiritual goals for January 2027", function () {
   assert.strictEqual(temple.reminder, "09:00"); assert.strictEqual(temple.end, "15:00");
   assert.deepStrictEqual(temple.steps.map(function (x) { return x.text; }), ["Temple, 9 AM to 3 PM", "Lunch out"]);
   assert.strictEqual(book.title, "Read one Christ-centered book"); assert.strictEqual(book.date, "2027-01-31"); assert.strictEqual(book.monthDay, 31);
-  assert.deepStrictEqual(s.settings.seeds, ["spiritual-2027", "goals-2027"]);
+  assert.deepStrictEqual(s.settings.seeds, ["spiritual-2027", "goals-2027", "types-2027"]);
   assert.strictEqual(L.upcoming(s, "2026-12-08").week.length, 0); // nothing nags in December
   assert.deepStrictEqual(L.upcoming(s, "2026-12-27").week.map(function (g) { return g.id; }).filter(function (id) { return SEED_IDS.indexOf(id) >= 0; }), SEED_IDS.slice(0, 2));
   // doing the temple trip: both steps tick, it rolls to February's first Saturday
@@ -394,7 +394,7 @@ test("seed: runs once, never duplicates, keeps every goal already there", functi
   assert.strictEqual(L.applySeeds(s, TUE), 0); // second load: nothing
   assert.strictEqual(s.goals.length, 21);
   var loaded = L.sanitizeState(JSON.parse(JSON.stringify(s)), WED); // save, close, open
-  assert.deepStrictEqual(loaded.settings.seeds, ["spiritual-2027", "goals-2027"]);
+  assert.deepStrictEqual(loaded.settings.seeds, ["spiritual-2027", "goals-2027", "types-2027"]);
   assert.strictEqual(L.applySeeds(loaded, WED), 0);
   assert.strictEqual(loaded.goals.length, 21);
 });
@@ -466,6 +466,83 @@ test("2027 set: 3rd Saturday, 2nd Friday, 4th Friday and weekdays-only roll to t
   // old first-Saturday goals behave as before
   assert.strictEqual(L.ruleDate("2027-03-15", 0, "first-sat"), "2027-03-06");
   assert.strictEqual(L.sanitizeState({ goals: [{ title: "x", repeat: "monthly", monthRule: "9-zzz", date: "2027-01-05" }] }, TUE).goals[0].monthRule, "");
+});
+
+/* ---------- 2.0.0: goals as data ---------- */
+test("2.0.0: data saved by 1.x keeps every field and gains year, type and start date", function () {
+  var old = { v: 1, log: [{ id: "l1", d: MON, k: "goal", g: "a1", s: "", t: "Walk", gt: "Walk", a: "physical" }], settings: { notify: true, seeds: ["spiritual-2027", "goals-2027"] }, goals: [
+    { id: "a1", title: "Walk", area: "physical", steps: [], date: TUE, reminder: "07:00", details: "d", photo: "", repeat: "daily", createdAt: "2026-11-20", completedAt: "", history: ["2026-11-29", MON], monthRule: "", weekdays: false, monthDay: 0, end: "", undo: null },
+    { id: "seed-2027-weight", title: "Weight 175 lbs", area: "physical", date: "2027-12-31", repeat: "none", createdAt: "2026-12-08", details: "mine" },
+    { id: "seed-2027-income", title: "My income goal", area: "financial", date: "2027-12-31", repeat: "none", createdAt: "2026-12-08" },
+    { id: "seed-2027-cbt-workbooks", title: "CBT", area: "emotional", date: "2027-12-31", steps: [{ id: "q1", text: "Q1", done: true, doneAt: MON }, { id: "q2", text: "Q2" }], createdAt: "2026-12-08" }] };
+  var s = L.sanitizeState(JSON.parse(JSON.stringify(old)), TUE);
+  assert.strictEqual(L.applySeeds(s, TUE), 0); // no goal added or removed
+  assert.strictEqual(s.goals.length, 4); assert.strictEqual(s.log.length, 1);
+  Object.keys(old.goals[0]).forEach(function (k) { assert.deepStrictEqual(s.goals[0][k], old.goals[0][k], k); });
+  assert.strictEqual(s.goals[0].year, 2026); assert.strictEqual(s.goals[0].startDate, "2026-11-29"); assert.strictEqual(L.goalType(s.goals[0]), "daily");
+  var w = s.goals[1];
+  assert.strictEqual(w.year, 2027); assert.strictEqual(w.kind, "number"); assert.strictEqual(w.start, 185); assert.strictEqual(w.target, 175); assert.strictEqual(w.details, "mine");
+  assert.strictEqual(s.goals[2].title, "My income goal"); assert.strictEqual(s.goals[2].stretch, 80000);
+  assert.strictEqual(L.goalType(s.goals[3]), "quarterly"); assert.strictEqual(s.goals[3].steps[0].done, true);
+  // his own later choice is not overwritten on the next load
+  w.target = 170; w.kind = "check";
+  var again = L.sanitizeState(JSON.parse(JSON.stringify(s)), WED); L.applySeeds(again, WED);
+  assert.strictEqual(again.goals[1].target, 170); assert.strictEqual(again.goals[1].kind, "check");
+  assert.deepStrictEqual(L.years(again), [2026, 2027]);
+});
+
+test("2.0.0: one-tap check-in marks and takes back, also after a reload", function () {
+  var s = fresh();
+  var d = add(s, { title: "Steps", repeat: "daily", date: TUE }), w = add(s, { title: "Date", repeat: "weekly", date: TUE }), m = add(s, { title: "Hike", repeat: "monthly", date: TUE });
+  [d, w, m].forEach(function (g) {
+    assert.strictEqual(L.checkOff(s, g.id, TUE).done, true); assert.ok(L.isDoneForNow(L.findGoal(s, g.id), TUE));
+  });
+  assert.strictEqual(s.log.length, 3);
+  s = L.sanitizeState(JSON.parse(JSON.stringify(s)), TUE); // reload: undo snapshots are gone
+  [d, w, m].forEach(function (g) {
+    assert.strictEqual(L.checkOff(s, g.id, TUE).done, false);
+    var x = L.findGoal(s, g.id);
+    assert.ok(!L.isDoneForNow(x, TUE)); assert.strictEqual(x.date, TUE); assert.strictEqual(x.history.length, 0);
+  });
+  assert.strictEqual(s.log.length, 0);
+  var future = add(s, { title: "Next year", repeat: "daily", date: "2027-01-01" });
+  assert.strictEqual(L.hasStarted(future, TUE), false); assert.strictEqual(L.hasStarted(L.findGoal(s, d.id), TUE), true);
+});
+
+test("2.0.0: on track, numbers, retire, new year and the monthly summary", function () {
+  var s = fresh(); L.applySeeds(s, "2026-12-08");
+  var steps = L.findGoal(s, "seed-2027-steps"), weight = L.findGoal(s, "seed-2027-weight"), income = L.findGoal(s, "seed-2027-income");
+  assert.strictEqual(L.onTrack(steps, "2026-12-08").pct, null);
+  ["2027-01-01", "2027-01-02", "2027-01-03", "2027-01-05"].forEach(function (x) { L.checkOff(s, steps.id, x); });
+  assert.deepStrictEqual([L.onTrack(steps, "2027-01-05").pct, L.onTrack(steps, "2027-01-05").note], [80, "4 of 5 days"]);
+  assert.strictEqual(L.onTrack(steps, "2027-01-06").note, "4 of 5 days"); // today still open: not counted against him
+  assert.strictEqual(L.onTrack(weight, "2027-01-05").pct, null);
+  assert.strictEqual(L.setEntry(s, weight.id, "abc", "2027-01-05"), null);
+  L.setEntry(s, weight.id, "184", "2027-01-05"); L.setEntry(s, weight.id, "183", "2027-01-05"); L.setEntry(s, weight.id, 180, "2027-07-01");
+  assert.strictEqual(weight.entries.length, 2); assert.strictEqual(L.currentValue(weight), 180);
+  assert.strictEqual(L.onTrack(weight, "2027-07-02").way, 50); assert.strictEqual(L.onTrack(weight, "2027-07-02").pct, 100); assert.strictEqual(L.onTrack(weight, "2027-12-31").pct, 50);
+  L.setEntry(s, income.id, "$28,500", "2027-06-30"); assert.strictEqual(L.onTrack(income, "2027-06-30").way, 50);
+  var cbt = L.findGoal(s, "seed-2027-cbt-workbooks");
+  assert.strictEqual(L.onTrack(cbt, "2027-05-01").pct, 0); L.toggleStep(s, cbt.id, cbt.steps[0].id, "2027-03-30"); assert.strictEqual(L.onTrack(cbt, "2027-05-01").pct, 100);
+  var at = L.areaOnTrack(s, 2027, "physical", "2027-07-02"); assert.strictEqual(at.goals, 4); assert.ok(at.pct !== null);
+  var sum = L.monthSummary(s, 2027, 1, "2027-02-10");
+  assert.ok(/PHYSICAL/.test(sum) && /At least 10,000 steps a day: 4 of 31 days/.test(sum) && /Weight 175 lbs: 183 lbs \(was 185 lbs\), target 175 lbs/.test(sum) && /stretch \$80,000/.test(sum), sum);
+  // retire: out of the everyday views, history kept
+  steps.retired = true;
+  assert.strictEqual(L.yearGoals(s, 2027).length, 19); assert.strictEqual(L.yearGoals(s, 2027, true).length, 20); assert.strictEqual(steps.history.length, 4);
+  assert.strictEqual(L.areaStats(s, "physical", "2027-07-02").active, 3);
+  // new year: fresh copies, the old year untouched
+  var before = JSON.stringify(L.yearGoals(s, 2027, true));
+  assert.strictEqual(L.copyYear(s, 2027, 2028, "2027-12-30"), 19);
+  assert.strictEqual(JSON.stringify(L.yearGoals(s, 2027, true)), before);
+  assert.strictEqual(L.copyYear(s, 2027, 2028, "2027-12-30"), 0); // not doubled
+  var y28 = L.yearGoals(s, 2028); assert.strictEqual(y28.length, 19);
+  assert.ok(y28.every(function (g) { return !g.history.length && !g.entries.length && !g.completedAt && g.id.indexOf("seed-") < 0 && g.steps.every(function (x) { return !x.done; }) && g.date.slice(0, 4) === "2028"; }));
+  var by = function (t) { return y28.filter(function (g) { return g.title === t; })[0]; };
+  assert.strictEqual(by("Temple, then lunch out").date, "2028-01-01"); assert.strictEqual(by("Hike (3rd Saturday)").date, "2028-01-15");
+  assert.strictEqual(by("Weekly date with Catherine").date, "2028-01-02"); assert.strictEqual(by("Weight 175 lbs").start, 180);
+  var back = L.sanitizeState(JSON.parse(JSON.stringify(s)), "2028-01-01");
+  assert.strictEqual(back.goals.length, 39); assert.deepStrictEqual(L.years(back), [2027, 2028]);
 });
 
 console.log(passed + " passed, " + failed + " failed");

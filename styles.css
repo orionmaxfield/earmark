@@ -109,8 +109,8 @@ textarea { min-height: 96px; resize: vertical; }
 .stat { text-align: center; }
 .stat b { display: block; font-size: 26px; }
 
-#tabbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; align-items: center; padding: 8px 24px calc(env(safe-area-inset-bottom) + 8px); background: rgba(15, 17, 21, .94); backdrop-filter: blur(12px); border-top: 1px solid var(--line); z-index: 5; }
-#tabbar a { display: grid; justify-items: center; gap: 2px; min-width: 64px; min-height: 48px; align-content: center; color: var(--muted); font-size: 11px; }
+#tabbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; align-items: center; padding: 8px 6px calc(env(safe-area-inset-bottom) + 8px); background: rgba(15, 17, 21, .94); backdrop-filter: blur(12px); border-top: 1px solid var(--line); z-index: 5; }
+#tabbar a { display: grid; justify-items: center; gap: 2px; min-width: 52px; min-height: 48px; align-content: center; color: var(--muted); font-size: 11px; }
 #tabbar a.on { color: var(--text); }
 #tabbar .tab-add { width: 56px; height: 56px; min-width: 56px; border-radius: 50%; background: var(--text); color: #0f1115; margin-top: -22px; box-shadow: 0 6px 20px rgba(0, 0, 0, .5); }
 #tabbar .tab-add svg { width: 26px; height: 26px; stroke-width: 2.6; }
@@ -128,3 +128,6 @@ body.locked #tabbar, body.noform #tabbar { display: none; }
 .lock input { text-align: center; font-size: 22px; letter-spacing: .3em; }
 @media (max-width: 340px) { h1 { font-size: 24px; } .tile .count { font-size: 28px; } #app { padding-left: 12px; padding-right: 12px; } }
 @media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+.step[disabled] { opacity: .5; cursor: default; }
+input[inputmode] { width: 100%; }
+.spark { display: block; margin: 4px 0; color: var(--muted); }

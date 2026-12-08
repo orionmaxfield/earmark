@@ -49,6 +49,22 @@
   }
   function isTime(s) { return typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s); }
 
+  var KINDS = ["check", "quarterly", "number"];
+  function num(v) {
+    if (typeof v === "number") return isFinite(v) ? v : null;
+    if (typeof v === "string" && v.trim() !== "") { var n = +v.replace(/[$,%\s]/g, ""); return isFinite(n) ? n : null; }
+    return null;
+  }
+  function cleanEntries(list) {
+    var seen = {}, out = [];
+    (Array.isArray(list) ? list : []).forEach(function (e) {
+      if (!e || typeof e !== "object" || !isYmd(e.d) || num(e.v) === null) return;
+      if (seen[e.d] !== undefined) { out[seen[e.d]].v = num(e.v); return; }
+      seen[e.d] = out.length; out.push({ d: e.d, v: num(e.v) });
+    });
+    return out.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+  }
+
   var idCounter = 0;
   function uid() { idCounter++; return Date.now().toString(36) + "-" + idCounter.toString(36) + Math.random().toString(36).slice(2, 7); }
 
@@ -87,7 +103,14 @@
       weekdays: repeat === "daily" && !!g.weekdays, // Monday to Friday only
       monthDay: 0,
       end: "",
-      undo: null
+      undo: null,
+      /* 2.0.0: goals as data. Everything below is filled in for older goals, nothing above is changed. */
+      year: 0,
+      kind: KINDS.indexOf(g.kind) >= 0 ? g.kind : "check", // "check" = yes/no (by its repeat), "quarterly" = milestones, "number" = toward a target
+      target: num(g.target), stretch: num(g.stretch), start: num(g.start), unit: str(g.unit, 12).trim(),
+      entries: cleanEntries(g.entries),
+      retired: !!g.retired,
+      startDate: ""
     };
     if (out.repeat !== "none" && !out.date) out.date = today;
     if (out.reminder && !out.date) out.date = today;
@@ -103,6 +126,8 @@
       out.monthDay = typeof md === "number" && md >= 1 && md <= 31 && md === Math.floor(md) && monthAt(out.date, 0, md) === out.date
         ? md : parseYmd(out.date).getDate();
     }
+    out.startDate = isYmd(g.startDate) ? g.startDate : (out.history.length && out.history[0] < (out.date || "9999") ? out.history[0] : (out.date || out.createdAt));
+    out.year = typeof g.year === "number" && g.year >= 2000 && g.year <= 2200 && g.year === Math.floor(g.year) ? g.year : +out.startDate.slice(0, 4);
     return out;
   }
 
@@ -143,7 +168,9 @@
   function updateGoal(state, id, fields, today) {
     var old = findGoal(state, id);
     if (!old) return null;
-    var merged = cleanGoal(Object.assign({}, old, fields, { id: old.id, createdAt: old.createdAt, completedAt: old.completedAt, history: old.history }), today);
+    var base = Object.assign({}, old, fields, { id: old.id, createdAt: old.createdAt, completedAt: old.completedAt, history: old.history });
+    if (!old.history.length && fields.date !== undefined && fields.date !== old.date) base.startDate = ""; // not begun yet: the start follows the new date
+    var merged = cleanGoal(base, today);
     if (!merged) return null;
     if (merged.repeat !== "none") merged.completedAt = "";
     merged.undo = null;
@@ -278,7 +305,7 @@
     var ws = weekStart(today);
     var active = 0, sum = 0, n = 0, doneThisWeek = 0;
     state.goals.forEach(function (g) {
-      if (g.area !== area) return;
+      if (g.area !== area || g.retired) return;
       if (!g.completedAt) active++;
       else if (g.completedAt >= ws) doneThisWeek++;
       else return;
@@ -295,7 +322,7 @@
   function upcoming(state, today) {
     var out = { overdue: [], today: [], week: [] }, end = addDays(today, 6);
     state.goals.forEach(function (g) {
-      if (g.completedAt || !g.date) return;
+      if (g.completedAt || !g.date || g.retired) return;
       if (g.date < today) out.overdue.push(g);
       else if (g.date === today) out.today.push(g);
       else if (g.date <= end) out.week.push(g);
@@ -355,7 +382,7 @@
   function dueReminders(state, now, fired) {
     var today = ymd(now), hm = pad(now.getHours()) + ":" + pad(now.getMinutes());
     return state.goals.filter(function (g) {
-      return !g.completedAt && g.reminder && g.date === today && g.reminder <= hm && !(fired && fired[g.id + "|" + today]);
+      return !g.completedAt && !g.retired && g.reminder && g.date === today && g.reminder <= hm && !(fired && fired[g.id + "|" + today]);
     });
   }
 
@@ -453,7 +480,207 @@
       });
       state.settings.seeds.push(set.key);
     });
+    applyTypes(state);
     return added;
+  }
+
+  /* One time: gives the 2027 starter goals their kinds and targets (only where he has not set them himself). */
+  var TYPE_DEFAULTS = {
+    "seed-2027-weight": { kind: "number", start: 185, target: 175, unit: "lbs" },
+    "seed-2027-body-fat": { kind: "number", target: 15, unit: "%" },
+    "seed-2027-income": { kind: "number", start: 0, target: 57000, stretch: 80000, unit: "$" },
+    "seed-2027-cbt-workbooks": { kind: "quarterly" },
+    "seed-2027-age-of-brilliance": { kind: "quarterly" },
+    "seed-2027-book-a-week": { target: 52 },
+    "seed-2027-sunday-checkin": { target: 45 },
+    "seed-2027-christ-centered-book": { target: 12 }
+  };
+  function applyTypes(state) {
+    if (state.settings.seeds.indexOf("types-2027") >= 0) return 0;
+    var n = 0;
+    Object.keys(TYPE_DEFAULTS).forEach(function (id) {
+      var g = findGoal(state, id), d = TYPE_DEFAULTS[id];
+      if (!g || g.kind !== "check" || g.target !== null) return;
+      Object.keys(d).forEach(function (k) { g[k] = d[k]; });
+      n++;
+    });
+    state.settings.seeds.push("types-2027");
+    return n;
+  }
+
+  /* ---------- 2.0.0: types, check-in, on track, years, monthly summary ---------- */
+  function goalType(g) { return g.kind === "number" ? "number" : g.kind === "quarterly" ? "quarterly" : g.repeat === "none" ? "once" : g.repeat; }
+  function monthEnd(d) { return monthAt(d, 0, 31); }
+  function periodEnd(g, today) { return g.repeat === "weekly" ? addDays(weekStart(today), 6) : g.repeat === "monthly" ? monthEnd(today) : today; }
+  /* A repeating goal whose first date is still ahead of this day / week / month has not started. */
+  function hasStarted(g, today) {
+    if (goalType(g) === "number" || g.repeat === "none") return true;
+    return g.history.length > 0 || g.startDate <= periodEnd(g, today);
+  }
+  function currentValue(g) { return g.entries.length ? g.entries[g.entries.length - 1].v : g.start; }
+  function setEntry(state, id, value, day) {
+    var g = findGoal(state, id), v = num(value);
+    if (!g || v === null || !isYmd(day)) return null;
+    g.entries = cleanEntries(g.entries.filter(function (e) { return e.d !== day; }).concat([{ d: day, v: v }]));
+    return g;
+  }
+  /* One tap on the check-in screen: done for this day / week / month, or taken back. */
+  function checkOff(state, id, today) {
+    var g = findGoal(state, id);
+    if (!g) return null;
+    if (g.repeat === "none") {
+      if (g.completedAt) { undoComplete(state, id); return { goal: g, done: false }; }
+      completeGoal(state, id, today); return { goal: g, done: true };
+    }
+    if (!isDoneForNow(g, today)) { completeGoal(state, id, today); return { goal: g, done: true }; }
+    if (g.undo && g.undo.steps) { undoComplete(state, id); return { goal: g, done: false }; }
+    var last = g.history.pop(); // after a reload the undo snapshot is gone: step the date back by hand
+    logRemoveLast(state, function (e) { return e.k === "goal" && e.g === g.id && e.d === last; });
+    if (g.repeat === "daily") g.date = today;
+    else if (g.repeat === "weekly") g.date = addDays(g.date, -7);
+    else g.date = g.monthRule ? ruleDate(g.date, -1, g.monthRule) : monthAt(g.date, -1, g.monthDay || parseYmd(g.date).getDate());
+    return { goal: g, done: false };
+  }
+
+  function clampPct(x) { return Math.max(0, Math.min(100, Math.round(x))); }
+  function uniqCount(list) { return uniqSorted(list).length; }
+  /* Done and expected periods between two days (inclusive). A period still open today is not counted against him. */
+  function periodCount(g, from, to, today) {
+    var hist = g.history.filter(function (d) { return d >= from && d <= to; }), done, expected = 0, d;
+    if (to < from) return { done: 0, expected: 0 };
+    if (g.repeat === "daily") {
+      if (g.weekdays) hist = hist.filter(function (x) { return !isWeekend(x); });
+      done = uniqCount(hist);
+      for (d = from; d <= to; d = addDays(d, 1)) if (!(g.weekdays && isWeekend(d))) expected++;
+      if (to === today && hist.indexOf(today) < 0 && !(g.weekdays && isWeekend(today))) expected--;
+    } else if (g.repeat === "weekly") {
+      var weeks = hist.map(weekStart); done = uniqCount(weeks);
+      for (d = weekStart(from); d <= to; d = addDays(d, 7)) expected++;
+      if (weekStart(to) === weekStart(today) && addDays(weekStart(today), 6) > today && weeks.indexOf(weekStart(today)) < 0) expected--;
+    } else {
+      var months = hist.map(monthStart); done = uniqCount(months);
+      for (d = monthStart(from); d <= to; d = monthAt(d, 1, 1)) expected++;
+      if (monthStart(to) === monthStart(today) && monthEnd(today) > today && months.indexOf(monthStart(today)) < 0) expected--;
+    }
+    return { done: done, expected: Math.max(expected, done) };
+  }
+  /* Percent on track for the goal's year. pct is null when there is nothing to judge yet. */
+  function onTrack(g, today) {
+    var ys = g.year + "-01-01", ye = g.year + "-12-31", type = goalType(g), to = today < ye ? today : ye;
+    if (type === "number") {
+      var cur = currentValue(g), start = g.start !== null ? g.start : (g.entries.length ? g.entries[0].v : 0);
+      if (g.target === null) return { pct: null, note: "No target set" };
+      if (!g.entries.length) return { pct: null, note: "No number entered yet" };
+      var way = g.target === start ? (cur === g.target ? 1 : 0) : (cur - start) / (g.target - start);
+      way = Math.max(0, Math.min(1, way));
+      var frac = to < ys ? 0 : (Math.round((parseYmd(to) - parseYmd(ys)) / 86400000) + 1) / 365;
+      return { pct: frac <= 0 ? 100 : clampPct(way / frac * 100), way: clampPct(way * 100), note: clampPct(way * 100) + "% of the way" };
+    }
+    if (type === "quarterly") {
+      var total = g.steps.length, doneSteps = g.steps.filter(function (x) { return x.done; }).length;
+      var ended = today > ye ? 4 : today < ys ? 0 : Math.floor(parseYmd(today).getMonth() / 3);
+      var need = Math.min(ended, total);
+      if (!total) return { pct: g.completedAt ? 100 : null, note: "No milestones yet" };
+      return { pct: need ? clampPct(doneSteps / need * 100) : (today < ys ? null : 100), note: doneSteps + " of " + total + " milestones" };
+    }
+    if (type === "once") {
+      if (g.completedAt) return { pct: 100, note: "Done" };
+      if (g.steps.length) return { pct: goalProgress(g, today).pct, note: goalProgress(g, today).done + " of " + g.steps.length + " steps" };
+      return { pct: g.date && g.date < today ? 0 : null, note: g.date && g.date < today ? "Overdue" : "Open" };
+    }
+    var from = g.startDate > ys ? g.startDate : ys;
+    if (type !== "daily") from = type === "weekly" ? (weekStart(from) > ys ? weekStart(from) : ys) : monthStart(from);
+    var c = periodCount(g, from, to, today), unit = type === "daily" ? "days" : type === "weekly" ? "weeks" : "months";
+    var inYear = uniqCount(g.history.filter(function (d) { return d >= ys && d <= ye; }));
+    var extra = g.target !== null ? " · " + inYear + " of " + g.target + " for the year" : "";
+    if (!c.expected) return { pct: null, note: (to < from ? "Starts " + g.startDate : "Nothing due yet") + extra };
+    return { pct: clampPct(c.done / c.expected * 100), note: c.done + " of " + c.expected + " " + unit + extra };
+  }
+  function yearGoals(state, year, withRetired) {
+    return state.goals.filter(function (g) { return g.year === year && (withRetired || !g.retired); });
+  }
+  function areaOnTrack(state, year, area, today) {
+    var sum = 0, n = 0, count = 0;
+    yearGoals(state, year).forEach(function (g) {
+      if (g.area !== area) return;
+      count++;
+      var t = onTrack(g, today); if (t.pct !== null) { sum += t.pct; n++; }
+    });
+    return { goals: count, pct: n ? Math.round(sum / n) : null };
+  }
+  function years(state) {
+    var seen = {};
+    state.goals.forEach(function (g) { seen[g.year] = true; });
+    return Object.keys(seen).map(Number).sort();
+  }
+  /* Starts a new year from another year's goals: fresh copies, nothing done yet. The old year is not touched. */
+  function copyYear(state, from, to, today) {
+    var diff = to - from, added = 0;
+    function shift(d) { return d ? monthAt(d, 12 * diff, parseYmd(d).getDate()) : ""; }
+    yearGoals(state, from).slice().forEach(function (g) {
+      if (state.goals.some(function (x) { return x.year === to && x.title === g.title.split(String(from)).join(String(to)) && x.area === g.area; })) return;
+      var first = g.startDate.slice(0, 4) === String(from) ? shift(g.startDate) : to + "-01-01";
+      if (g.weekdays && isWeekend(first)) first = addWeekdays(first, 1);
+      if (g.monthRule) first = ruleDate(first, 0, g.monthRule); // the same month's 1st Saturday / 2nd Friday...
+      if (g.repeat === "weekly" && g.startDate.slice(0, 4) === String(from)) { // keep the weekday
+        first = addDays(g.startDate, 364 * diff);
+        while (first.slice(0, 4) < String(to)) first = addDays(first, 7);
+      }
+      var copy = cleanGoal(Object.assign({}, JSON.parse(JSON.stringify(g)), {
+        id: uid(), year: to, createdAt: today, // "by end of 2027" in a title becomes the new year
+        title: g.title.split(String(from)).join(String(to)), details: g.details.split(String(from)).join(String(to)), completedAt: "", history: [], entries: [], undo: null, retired: false,
+        date: g.repeat === "none" ? shift(g.date) : first, startDate: g.repeat === "none" ? (shift(g.date) || to + "-01-01") : first,
+        monthDay: g.monthDay, start: g.kind === "number" && currentValue(g) !== null ? currentValue(g) : g.start,
+        steps: g.steps.map(function (x) { return { text: x.text }; })
+      }), today);
+      if (copy) { state.goals.push(copy); added++; }
+    });
+    return added;
+  }
+
+  var AREA_TITLES = { spiritual: "Spiritual", physical: "Physical", emotional: "Emotional", social: "Social", intellectual: "Intellectual", financial: "Financial", work: "Work", home: "Home" };
+  var MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  function fmtNum(v, unit) {
+    if (v === null || v === undefined) return "none";
+    var t = (Math.round(v * 100) / 100).toLocaleString("en-US");
+    return unit === "$" ? "$" + t : unit === "%" ? t + "%" : unit ? t + " " + unit : t;
+  }
+  /* Plain text for the monthly review. month counts from 1. */
+  function monthSummary(state, year, month, today) {
+    var first = year + "-" + pad(month) + "-01", last = monthEnd(first), to = today < last ? today : last;
+    var lines = ["Goals: " + MONTH_NAMES[month - 1] + " " + year, ""];
+    AREAS.forEach(function (a) {
+      var goals = yearGoals(state, year).filter(function (g) { return g.area === a; });
+      if (!goals.length) return;
+      var at = areaOnTrack(state, year, a, today);
+      lines.push(AREA_TITLES[a].toUpperCase() + (at.pct !== null ? " (" + at.pct + "% on track for the year)" : ""));
+      goals.forEach(function (g) {
+        var type = goalType(g), t = onTrack(g, today), text;
+        if (type === "number") {
+          var inMonth = g.entries.filter(function (e) { return e.d >= first && e.d <= last; });
+          var before = g.entries.filter(function (e) { return e.d < first; });
+          var base = before.length ? before[before.length - 1].v : g.start;
+          text = inMonth.length ? fmtNum(inMonth[inMonth.length - 1].v, g.unit) + (base !== null ? " (was " + fmtNum(base, g.unit) + ")" : "") : "no number entered this month";
+          text += ", target " + fmtNum(g.target, g.unit) + (g.stretch !== null ? ", stretch " + fmtNum(g.stretch, g.unit) : "");
+        } else if (type === "quarterly") {
+          text = t.note + g.steps.filter(function (x) { return x.done && x.doneAt >= first && x.doneAt <= last; }).map(function (x) { return "; finished this month: " + x.text; }).join("");
+        } else if (type === "once") {
+          text = g.completedAt ? "done " + g.completedAt : t.note.toLowerCase();
+        } else {
+          var from = g.startDate > first ? g.startDate : first;
+          if (type === "weekly" && weekStart(from) >= first) from = weekStart(from);
+          var c = periodCount(g, type === "monthly" ? first : from, to, today);
+          if (to < from && type !== "monthly" || today < first) text = "not started yet";
+          else if (type === "monthly") text = c.done ? "done" : (to === last ? "not done" : "not done yet");
+          else text = c.done + " of " + c.expected + (type === "daily" ? " days" : " weeks");
+          if (type === "daily" && goalStreak(g, today).current > 1) text += ", streak " + goalStreak(g, today).current;
+        }
+        lines.push("- " + g.title + ": " + text + (t.pct !== null && type !== "once" ? " [" + t.pct + "% on track]" : ""));
+      });
+      lines.push("");
+    });
+    if (lines.length === 2) lines.push("No goals for " + year + " yet.");
+    return lines.join("\n").replace(/\n+$/, "") + "\n";
   }
 
   var IDEAS = {
@@ -480,6 +707,9 @@
     isDoneForNow: isDoneForNow, goalProgress: goalProgress, nextDate: nextDate,
     completeGoal: completeGoal, undoComplete: undoComplete, toggleStep: toggleStep,
     areaStats: areaStats, upcoming: upcoming, streak: streak, goalStreak: goalStreak,
-    weekSummary: weekSummary, dueReminders: dueReminders, toICS: toICS
+    weekSummary: weekSummary, dueReminders: dueReminders, toICS: toICS,
+    KINDS: KINDS, num: num, goalType: goalType, hasStarted: hasStarted, currentValue: currentValue, setEntry: setEntry, checkOff: checkOff,
+    onTrack: onTrack, areaOnTrack: areaOnTrack, yearGoals: yearGoals, years: years, copyYear: copyYear, monthSummary: monthSummary,
+    fmtNum: fmtNum, applyTypes: applyTypes, MONTH_NAMES: MONTH_NAMES
   };
 });

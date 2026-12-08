@@ -32,6 +32,19 @@ already there is changed or removed. To add another set, append to `SEEDS` with 
 - `goals-2027` (1.2.0): the other 17 goals for 2027 across Physical, Emotional, Social, Intellectual, Financial,
   Work and Home. 1.2.0 also adds month rules like `3-sat` / `2-fri` / `4-fri` and `weekdays: true` on daily goals.
 
+## Goals as data (2.0.0)
+
+Every goal carries `year`, `area`, `kind` (`check` = yes/no by its repeat, `quarterly` = milestones as steps,
+`number` = toward a target), `target`, `stretch`, `start`, `unit`, `entries` (`[{d, v}]`, one per day),
+`startDate` and `retired`. Older goals get these filled in on load (`cleanGoal`); nothing they had is changed.
+`applyTypes` (seed key `types-2027`) gives the 2027 starter goals their kinds and targets once.
+
+- Check-in (`#/checkin`): one tap per daily / weekly / monthly goal (`checkOff`), milestone ticks, a number box.
+- Progress (`#/progress`): percent on track per goal and area (`onTrack`, `areaOnTrack`), streaks, a trend line
+  for number goals, and the monthly summary (`monthSummary`) with Copy and Download.
+- Settings > Goals by year (`#/manage`): edit, retire / bring back, and "Start next year from this year"
+  (`copyYear`: fresh copies, old year untouched). A year before the current one is read-only on these screens.
+
 ## Deploy
 
 Cloudflare Pages project `earmark`, branch `goals` of github.com/orionmaxfield/earmark (remote `pages`).
