@@ -1,12 +1,39 @@
 # Goals
 
 A personal goal tracker: four areas of growth (Spiritual, Social, Physical, Intellectual), steps with
-progress bars, repeating goals (daily, weekly), streaks, a weekly view, reminders, photos, and a
+progress bars, repeating goals (daily, weekly, monthly), streaks, a weekly view, reminders, photos, and a
 backup file. Phone-first, dark, installable (Add to Home Screen).
 
 - Static site, no build step, plain JavaScript. Files at the repo root are the site.
 - All data lives in the browser's localStorage on the device. Nothing is sent to a server.
 - `logic.js` is the rules (dates, progress, streaks, repeats, backup checks); `app.js` is the screens.
+
+## Monthly goals (1.1.0)
+
+- Repeat has "Every month" (same day number; the 31st becomes the last day of a short month, then goes
+  back to the 31st) and "First Saturday of every month". Saved as `repeat: "monthly"` plus
+  `monthRule: "first-sat"` or `monthDay`. Marking it done moves it to the next month; the chip reads
+  "Done this month" and the streak counts months in a row.
+- "Ends at" is an optional end time (needs a reminder time, which is the start). The calendar file then
+  runs start to end, with a monthly rule (`FREQ=MONTHLY`, `BYDAY=1SA` for the first Saturday).
+
+## Starter goals
+
+`SEEDS` in `logic.js` holds goals Orion asked to have put in for him, with fixed ids. Because data lives
+in each browser, they are added by the app itself the first time it opens on a device (and when a backup
+from before the set is restored). Each set is added once: its key is saved in `settings.seeds`, which
+travels with the backup, so a goal he edits stays edited and one he deletes stays deleted. Nothing
+already there is changed or removed. To add another set, append to `SEEDS` with a new key.
+
+- `spiritual-2027`: Christlike attributes inventory (monthly from Jan 1, 2027); Temple, then lunch out
+  (first Saturday, 9 AM to 3 PM, from Jan 2, 2027); Read one Christ-centered book (monthly, due the last
+  day of the month, from Jan 31, 2027).
+
+## Deploy
+
+Cloudflare Pages project `earmark`, branch `goals` of github.com/orionmaxfield/earmark (remote `pages`).
+A push to `goals` publishes https://goals.earmark-eue.pages.dev (behind Cloudflare Access). Roll back by
+pushing the previous commit back to `goals`.
 
 ## Tests
 

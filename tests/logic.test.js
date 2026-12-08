@@ -255,5 +255,177 @@ test("ideas: every area has some", function () {
   L.AREAS.forEach(function (a) { assert.ok(L.IDEAS[a].length >= 4); });
 });
 
+/* ---------- monthly goals ---------- */
+test("monthly: month maths, short months and first Saturdays", function () {
+  assert.strictEqual(L.monthAt("2027-01-31", 1, 31), "2027-02-28");
+  assert.strictEqual(L.monthAt("2027-01-31", 2, 31), "2027-03-31");
+  assert.strictEqual(L.monthAt("2026-12-15", 1, 15), "2027-01-15"); // across the year
+  assert.strictEqual(L.monthAt("2027-03-10", -3, 1), "2026-12-01");
+  assert.strictEqual(L.monthAt("2028-01-30", 1, 30), "2028-02-29"); // leap year
+  assert.strictEqual(L.parseYmd("2027-01-02").getDay(), 6); // Jan 2, 2027 is a Saturday
+  assert.strictEqual(L.firstSaturday("2027-01-20", 0), "2027-01-02");
+  assert.strictEqual(L.firstSaturday("2027-01-02", 1), "2027-02-06");
+  assert.strictEqual(L.firstSaturday("2027-04-30", 1), "2027-05-01"); // the 1st is itself a Saturday
+  for (var n = 0; n < 36; n++) {
+    var d = L.firstSaturday("2027-01-01", n);
+    assert.ok(L.parseYmd(d).getDay() === 6 && +d.slice(8) <= 7, d);
+  }
+});
+
+test("monthly: next date is the same day next month, and never in the past", function () {
+  assert.strictEqual(L.nextDate("2027-01-01", "monthly", "2027-01-01"), "2027-02-01");
+  assert.strictEqual(L.nextDate("2027-01-01", "monthly", "2026-12-20"), "2027-02-01"); // done early: that month is covered
+  assert.strictEqual(L.nextDate("2027-01-01", "monthly", "2027-03-15"), "2027-04-01"); // long overdue
+  assert.strictEqual(L.nextDate("2027-12-10", "monthly", "2027-12-10"), "2028-01-10");
+  assert.strictEqual(L.nextDate("2027-01-02", "monthly", "2027-01-02", { rule: "first-sat" }), "2027-02-06");
+  assert.strictEqual(L.nextDate("2027-02-06", "monthly", "2027-02-06", { rule: "first-sat" }), "2027-03-06");
+  assert.strictEqual(L.nextDate("2027-01-02", "monthly", "2027-05-01", { rule: "first-sat" }), "2027-06-05");
+  assert.strictEqual(L.nextDate("2026-12-01", "weekly", "2026-12-01"), "2026-12-08"); // weekly unchanged
+});
+
+test("monthly: a goal on the 31st uses the last day of short months and goes back to the 31st", function () {
+  var s = fresh(), g = add(s, { repeat: "monthly", date: "2027-01-31" }, "2026-12-08");
+  assert.strictEqual(g.monthDay, 31);
+  var seen = [];
+  ["2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30"].forEach(function (day) { L.completeGoal(s, g.id, day); seen.push(g.date); });
+  assert.deepStrictEqual(seen, ["2027-02-28", "2027-03-31", "2027-04-30", "2027-05-31"]);
+  var again = L.sanitizeState(JSON.parse(JSON.stringify(s)), "2027-04-30"); // survives save and load
+  assert.strictEqual(again.goals[0].monthDay, 31);
+  var moved = L.updateGoal(s, g.id, { date: "2027-06-12" }, "2027-05-01"); // he picks a new day: that is the new rule
+  assert.strictEqual(moved.monthDay, 12);
+  assert.strictEqual(add(s, { repeat: "weekly", date: "2027-01-31" }).monthDay, 0);
+});
+
+test("monthly: done this month, streak counts months in a row, undo puts it back", function () {
+  var s = fresh(), g = add(s, { repeat: "monthly", date: "2027-01-01", steps: ["a"] }, "2026-12-08");
+  assert.strictEqual(g.repeat, "monthly"); assert.strictEqual(g.monthRule, "");
+  assert.ok(!L.isDoneForNow(g, "2027-01-01"));
+  var r = L.toggleStep(s, g.id, g.steps[0].id, "2027-01-10"); // done late in the month
+  assert.ok(r.completed && r.rolled);
+  assert.strictEqual(g.date, "2027-02-01");
+  assert.ok(!g.steps[0].done);
+  assert.ok(L.isDoneForNow(g, "2027-01-10") && L.isDoneForNow(g, "2027-01-31"));
+  assert.ok(!L.isDoneForNow(g, "2027-02-01"));
+  assert.strictEqual(L.goalProgress(g, "2027-01-20").pct, 100);
+  assert.strictEqual(L.goalProgress(g, "2027-02-01").pct, 0);
+  assert.ok(L.undoComplete(s, g.id));
+  assert.strictEqual(g.date, "2027-01-01"); assert.strictEqual(g.history.length, 0); assert.strictEqual(s.log.length, 0);
+  L.completeGoal(s, g.id, "2027-01-10"); L.completeGoal(s, g.id, "2027-02-27"); L.completeGoal(s, g.id, "2027-03-01");
+  assert.deepStrictEqual(L.goalStreak(g, "2027-03-01"), { current: 3, best: 3 });
+  assert.strictEqual(L.goalStreak(g, "2027-04-15").current, 3); // April not done yet does not break it
+  assert.strictEqual(L.goalStreak(g, "2027-05-01").current, 0); // April was missed
+  assert.strictEqual(L.goalStreak(g, "2027-05-01").best, 3);
+  var yr = add(s, { repeat: "monthly", date: "2026-12-05" }, "2026-12-01"); // a streak runs across New Year
+  L.completeGoal(s, yr.id, "2026-12-05"); L.completeGoal(s, yr.id, "2027-01-05");
+  assert.strictEqual(L.goalStreak(yr, "2027-01-05").current, 2);
+});
+
+test("monthly first Saturday: rolls Saturday to Saturday, a wrong date moves to the next first Saturday", function () {
+  var s = fresh(), g = add(s, { repeat: "monthly", monthRule: "first-sat", date: "2027-01-02", reminder: "09:00", end: "15:00" }, "2026-12-08");
+  assert.strictEqual(g.monthRule, "first-sat"); assert.strictEqual(g.end, "15:00");
+  var seen = [];
+  for (var i = 0; i < 12; i++) { L.completeGoal(s, g.id, g.date); seen.push(g.date); }
+  assert.deepStrictEqual(seen, ["2027-02-06", "2027-03-06", "2027-04-03", "2027-05-01", "2027-06-05", "2027-07-03",
+    "2027-08-07", "2027-09-04", "2027-10-02", "2027-11-06", "2027-12-04", "2028-01-01"]);
+  assert.strictEqual(L.goalStreak(g, "2027-12-04").current, 12);
+  assert.strictEqual(add(s, { repeat: "monthly", monthRule: "first-sat", date: "2027-01-01" }).date, "2027-01-02");
+  assert.strictEqual(add(s, { repeat: "monthly", monthRule: "first-sat", date: "2027-01-03" }).date, "2027-02-06");
+  assert.strictEqual(add(s, { repeat: "monthly", monthRule: "first-sat" }, "2026-12-08").date, "2027-01-02"); // no date: the next one
+  assert.strictEqual(add(s, { repeat: "weekly", monthRule: "first-sat", date: "2027-01-05" }).monthRule, ""); // the rule is for monthly only
+  assert.strictEqual(add(s, { repeat: "monthly", monthRule: "last-fri", date: "2027-01-05" }).monthRule, "");
+});
+
+test("end time: kept only with a start time before it", function () {
+  var s = fresh();
+  assert.strictEqual(add(s, { date: WED, reminder: "09:00", end: "15:00" }).end, "15:00");
+  assert.strictEqual(add(s, { date: WED, end: "15:00" }).end, "");
+  assert.strictEqual(add(s, { date: WED, reminder: "09:00", end: "08:00" }).end, "");
+  assert.strictEqual(add(s, { date: WED, reminder: "09:00", end: "3 PM" }).end, "");
+});
+
+test("calendar file: monthly rules and an end time", function () {
+  var s = fresh();
+  var temple = L.toICS(add(s, { title: "Temple", repeat: "monthly", monthRule: "first-sat", date: "2027-01-02", reminder: "09:00", end: "15:00" }), TUE);
+  assert.ok(temple.indexOf("DTSTART:20270102T090000\r\n") > 0 && temple.indexOf("DTEND:20270102T150000\r\n") > 0);
+  assert.ok(temple.indexOf("RRULE:FREQ=MONTHLY;BYDAY=1SA\r\n") > 0 && temple.indexOf("DURATION") < 0);
+  var first = L.toICS(add(s, { title: "Inventory", repeat: "monthly", date: "2027-01-01" }), TUE);
+  assert.ok(first.indexOf("DTSTART;VALUE=DATE:20270101") > 0 && first.indexOf("RRULE:FREQ=MONTHLY\r\n") > 0);
+  var last = L.toICS(add(s, { title: "Book", repeat: "monthly", date: "2027-01-31" }), TUE);
+  assert.ok(last.indexOf("RRULE:FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1\r\n") > 0);
+  var plain = L.toICS(add(s, { title: "x", date: WED, reminder: "07:00" }), TUE);
+  assert.ok(plain.indexOf("DURATION:PT15M") > 0 && plain.indexOf("DTEND") < 0); // unchanged without an end time
+});
+
+/* ---------- the three Spiritual goals for 2027 ---------- */
+function ids(s) { return s.goals.map(function (g) { return g.id; }); }
+var SEED_IDS = ["seed-2027-christlike-attributes", "seed-2027-temple", "seed-2027-christ-centered-book"];
+
+test("seed: adds the three Spiritual goals for January 2027", function () {
+  var s = fresh();
+  assert.strictEqual(L.applySeeds(s, "2026-12-08"), 3);
+  assert.deepStrictEqual(ids(s), SEED_IDS);
+  assert.ok(s.goals.every(function (g) { return g.area === "spiritual" && g.repeat === "monthly" && !g.completedAt && g.createdAt === "2026-12-08"; }));
+  var inv = s.goals[0], temple = s.goals[1], book = s.goals[2];
+  assert.strictEqual(inv.title, "Christlike attributes inventory"); assert.strictEqual(inv.date, "2027-01-01"); assert.strictEqual(inv.monthDay, 1);
+  assert.strictEqual(temple.date, "2027-01-02"); assert.strictEqual(temple.monthRule, "first-sat");
+  assert.strictEqual(temple.reminder, "09:00"); assert.strictEqual(temple.end, "15:00");
+  assert.deepStrictEqual(temple.steps.map(function (x) { return x.text; }), ["Temple, 9 AM to 3 PM", "Lunch out"]);
+  assert.strictEqual(book.title, "Read one Christ-centered book"); assert.strictEqual(book.date, "2027-01-31"); assert.strictEqual(book.monthDay, 31);
+  assert.deepStrictEqual(s.settings.seeds, ["spiritual-2027"]);
+  assert.strictEqual(L.upcoming(s, "2026-12-08").week.length, 0); // nothing nags in December
+  assert.deepStrictEqual(L.upcoming(s, "2026-12-27").week.map(function (g) { return g.id; }), SEED_IDS.slice(0, 2));
+  // doing the temple trip: both steps tick, it rolls to February's first Saturday
+  L.toggleStep(s, temple.id, temple.steps[0].id, "2027-01-02");
+  var r = L.toggleStep(s, temple.id, temple.steps[1].id, "2027-01-02");
+  assert.ok(r.completed && r.rolled); assert.strictEqual(temple.date, "2027-02-06");
+  L.completeGoal(s, book.id, "2027-01-25"); assert.strictEqual(book.date, "2027-02-28");
+  L.completeGoal(s, book.id, "2027-02-20"); assert.strictEqual(book.date, "2027-03-31");
+});
+
+test("seed: runs once, never duplicates, keeps every goal already there", function () {
+  var s = fresh();
+  var mine = add(s, { title: "My own goal", steps: ["a", "b"], date: WED, details: "keep me" });
+  L.toggleStep(s, mine.id, mine.steps[0].id, TUE);
+  var before = JSON.stringify(s.goals[0]), logBefore = JSON.stringify(s.log);
+  assert.strictEqual(L.applySeeds(s, TUE), 3);
+  assert.strictEqual(s.goals.length, 4);
+  assert.strictEqual(JSON.stringify(s.goals[0]), before); // untouched and still first
+  assert.strictEqual(JSON.stringify(s.log), logBefore);
+  assert.strictEqual(L.applySeeds(s, TUE), 0); // second load: nothing
+  assert.strictEqual(s.goals.length, 4);
+  var loaded = L.sanitizeState(JSON.parse(JSON.stringify(s)), WED); // save, close, open
+  assert.deepStrictEqual(loaded.settings.seeds, ["spiritual-2027"]);
+  assert.strictEqual(L.applySeeds(loaded, WED), 0);
+  assert.strictEqual(loaded.goals.length, 4);
+});
+
+test("seed: a deleted or edited seeded goal stays that way", function () {
+  var s = fresh();
+  L.applySeeds(s, TUE);
+  L.deleteGoal(s, "seed-2027-christ-centered-book");
+  L.updateGoal(s, "seed-2027-christlike-attributes", { title: "My inventory", date: "2027-01-15" }, TUE);
+  var loaded = L.sanitizeState(JSON.parse(JSON.stringify(s)), WED);
+  assert.strictEqual(L.applySeeds(loaded, WED), 0);
+  assert.deepStrictEqual(ids(loaded), SEED_IDS.slice(0, 2));
+  assert.strictEqual(loaded.goals[0].title, "My inventory"); assert.strictEqual(loaded.goals[0].date, "2027-01-15");
+});
+
+test("seed: data saved by the old version (no seed list) gets them once; a half-present set is not doubled", function () {
+  var old = { v: 1, goals: [{ id: "a1", title: "Old goal", area: "social", repeat: "weekly", date: MON, history: [MON] }], log: [], settings: { notify: true } };
+  var s = L.sanitizeState(old, TUE);
+  assert.deepStrictEqual(s.settings, { notify: true, seeds: [] });
+  assert.strictEqual(L.applySeeds(s, TUE), 3);
+  assert.deepStrictEqual(ids(s), ["a1"].concat(SEED_IDS));
+  assert.strictEqual(s.goals[0].title, "Old goal"); assert.deepStrictEqual(s.goals[0].history, [MON]); assert.strictEqual(s.goals[0].monthRule, "");
+  // a backup that already holds one of them (changed by him) but lost the seed list
+  var part = L.sanitizeState({ goals: [{ id: "seed-2027-temple", title: "Temple with Dad", area: "spiritual", repeat: "monthly", monthRule: "first-sat", date: "2027-03-06" }] }, TUE);
+  assert.strictEqual(L.applySeeds(part, TUE), 2);
+  assert.strictEqual(part.goals.length, 3);
+  assert.strictEqual(L.findGoal(part, "seed-2027-temple").title, "Temple with Dad");
+  assert.strictEqual(L.findGoal(part, "seed-2027-temple").date, "2027-03-06");
+  // junk in the seed list is dropped
+  assert.deepStrictEqual(L.sanitizeState({ goals: [], settings: { seeds: ["spiritual-2027", 5, "", "spiritual-2027", null] } }, TUE).settings.seeds, ["spiritual-2027"]);
+});
+
 console.log(passed + " passed, " + failed + " failed");
 process.exit(failed ? 1 : 0);

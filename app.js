@@ -2,10 +2,14 @@
 (function () {
   "use strict";
   var L = window.GoalsLogic;
-  var APP_VERSION = "1.0.0";
+  var APP_VERSION = "1.1.0";
   var KEY = "goals.v1", LOCK_KEY = "goals.lock", FIRED_KEY = "goals.fired", UNLOCK_KEY = "goals.unlocked";
   var AREA_NAMES = { spiritual: "Spiritual", social: "Social", physical: "Physical", intellectual: "Intellectual" };
-  var REPEAT_NAMES = { none: "Does not repeat", daily: "Every day", weekly: "Every week" };
+  /* The Repeat list. "monthly:first-sat" is saved as repeat "monthly" with monthRule "first-sat". */
+  var REPEAT_CHOICES = [["none", "Does not repeat"], ["daily", "Every day"], ["weekly", "Every week"],
+    ["monthly", "Every month"], ["monthly:first-sat", "First Saturday of every month"]];
+  var PERIOD = { daily: "today", weekly: "this week", monthly: "this month" };
+  function repeatChoice(g) { return g.repeat === "monthly" && g.monthRule ? "monthly:" + g.monthRule : g.repeat || "none"; }
 
   var app = document.getElementById("app");
   var state = load();
@@ -84,16 +88,16 @@
   function dueChip(g) {
     var t = today();
     if (g.completedAt) return '<span class="chip done">Done ' + esc(fmtDate(g.completedAt)) + "</span>";
-    if (L.isDoneForNow(g, t)) return '<span class="chip done">Done ' + (g.repeat === "daily" ? "today" : "this week") + "</span>";
+    if (L.isDoneForNow(g, t)) return '<span class="chip done">Done ' + PERIOD[g.repeat] + "</span>";
     if (!g.date) return "";
-    var label = fmtDate(g.date) + (g.reminder ? ", " + fmtTime(g.reminder) : "");
+    var label = fmtDate(g.date) + (g.reminder ? ", " + fmtTime(g.reminder) + (g.end ? " to " + fmtTime(g.end) : "") : "");
     if (g.date < t) return '<span class="chip warn">Overdue: ' + esc(label) + "</span>";
     return '<span class="chip">' + esc(label) + "</span>";
   }
   function repeatChip(g) {
     if (g.repeat === "none") return "";
     var st = L.goalStreak(g, today());
-    return '<span class="chip">' + (g.repeat === "daily" ? "Daily" : "Weekly") + (st.current > 1 ? " · <b>" + st.current + "</b> in a row" : "") + "</span>";
+    return '<span class="chip">' + (g.repeat === "daily" ? "Daily" : g.repeat === "weekly" ? "Weekly" : g.monthRule === "first-sat" ? "Monthly, 1st Saturday" : "Monthly") + (st.current > 1 ? " · <b>" + st.current + "</b> in a row" : "") + "</span>";
   }
   function goalCard(g, showArea) {
     var p = L.goalProgress(g, today());
@@ -195,7 +199,7 @@
     h += '<div class="btns">';
     if (g.completedAt) h += '<button type="button" class="btn grow" data-act="reopen">Reopen</button>';
     else if (doneNow) { if (g.undo) h += '<button type="button" class="btn grow" data-act="reopen">Not done after all</button>'; }
-    else h += '<button type="button" class="btn primary grow" data-act="complete">' + (g.repeat === "none" ? "Mark done" : g.repeat === "daily" ? "Done for today" : "Done for this week") + "</button>";
+    else h += '<button type="button" class="btn primary grow" data-act="complete">' + (g.repeat === "none" ? "Mark done" : "Done for " + PERIOD[g.repeat]) + "</button>";
     h += '<a class="btn grow" href="#/edit/' + esc(g.id) + '">Edit</a></div><div class="btns">';
     if (g.date && !g.completedAt) h += '<button type="button" class="btn sm" data-act="ics">Add to my calendar</button>';
     h += '<button type="button" class="btn sm danger" data-act="delete">Delete</button></div>';
@@ -223,7 +227,8 @@
       '<div class="label">Steps</div><div id="f-steps">' + ((v.steps && v.steps.length ? v.steps : [null]).map(stepRow).join("")) + '</div><button type="button" class="btn sm" data-act="addsteprow">+ Add another step</button>' +
       '<div class="two"><div><label for="f-date">Date</label><input id="f-date" type="date" name="date" value="' + esc(v.date || "") + '"></div>' +
       '<div><label for="f-rem">Reminder</label><input id="f-rem" type="time" name="reminder" value="' + esc(v.reminder || "") + '"></div></div>' +
-      '<label for="f-rep">Repeat</label><select id="f-rep" name="repeat">' + L.REPEATS.map(function (r) { return '<option value="' + r + '"' + (r === (v.repeat || "none") ? " selected" : "") + ">" + REPEAT_NAMES[r] + "</option>"; }).join("") + "</select>" +
+      '<label for="f-end">Ends at (optional, needs a reminder time)</label><input id="f-end" type="time" name="end" value="' + esc(v.end || "") + '">' +
+      '<label for="f-rep">Repeat</label><select id="f-rep" name="repeat">' + REPEAT_CHOICES.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === repeatChoice(v) ? " selected" : "") + ">" + r[1] + "</option>"; }).join("") + "</select>" +
       '<label for="f-details">Details</label><textarea id="f-details" name="details" maxlength="5000" placeholder="Why it matters, notes, anything.">' + esc(v.details || "") + "</textarea>" +
       '<div class="label">Photo</div><div class="photo-pick"><span id="f-photo">' + (formPhoto ? '<img src="' + formPhoto + '" alt="Chosen photo">' : "") + "</span>" +
       '<label class="btn sm" style="margin:0;color:var(--text)">Choose photo<input type="file" accept="image/*" id="f-file" hidden></label>' +
@@ -321,7 +326,8 @@
   /* ---------- actions ---------- */
   function finishedMessage(g, rolled) {
     if (!rolled) return "Goal done. Nice work.";
-    return (g.repeat === "daily" ? "Done for today." : "Done for this week.") + " Back " + fmtDate(g.date).toLowerCase() + ".";
+    var when = fmtDate(g.date);
+    return "Done for " + PERIOD[g.repeat] + ". Back " + (/^To/.test(when) ? when.toLowerCase() : "on " + when) + ".";
   }
   function undoFor(id) {
     return function () { if (L.undoComplete(state, id)) { save(); render(); } };
@@ -403,8 +409,9 @@
         var prev = old && old.steps.filter(function (s) { return s.id === inp.getAttribute("data-id"); })[0];
         return { id: prev ? prev.id : "", text: inp.value, done: prev ? prev.done : false, doneAt: prev ? prev.doneAt : "" };
       });
+      var rep = f.elements.repeat.value.split(":");
       var fields = { title: title, area: f.elements.area.value, steps: steps, date: f.elements.date.value, reminder: f.elements.reminder.value,
-        repeat: f.elements.repeat.value, details: f.elements.details.value, photo: formPhoto };
+        end: f.elements.end.value, repeat: rep[0], monthRule: rep[1] || "", details: f.elements.details.value, photo: formPhoto };
       var saved = old ? L.updateGoal(state, id, fields, t) : L.addGoal(state, fields, t);
       if (!saved) { document.getElementById("f-err").hidden = false; return; }
       if (!save()) { // most likely the photo did not fit: keep the goal, drop the photo
@@ -454,6 +461,7 @@
         return confirmDialog("Restore this backup?", "It has " + plural(next.goals.length, "goal") + ". It replaces the " + plural(state.goals.length, "goal") + " on this device now.", "Restore", false).then(function (yes) {
           if (!yes) return;
           var before = state; state = next;
+          L.applySeeds(state, today()); // a backup from before a starter set gets that set
           if (!save()) { state = before; return; }
           toast("Backup restored."); go("#/");
         });
@@ -528,7 +536,10 @@
   /* ---------- start ---------- */
   if (!location.hash) history.replaceState(null, "", "#/");
   lastHash = location.hash;
+  var seeded = L.applySeeds(state, today());
+  if (seeded) save();
   render();
+  if (seeded && !isLocked()) toast(plural(seeded, "new goal") + " added under Spiritual, starting January 2027.");
   checkReminders();
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     navigator.serviceWorker.register("sw.js").catch(function () { /* the app works without it */ });

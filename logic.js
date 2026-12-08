@@ -6,7 +6,8 @@
   "use strict";
 
   var AREAS = ["spiritual", "social", "physical", "intellectual"];
-  var REPEATS = ["none", "daily", "weekly"];
+  var REPEATS = ["none", "daily", "weekly", "monthly"];
+  var MONTH_RULES = ["", "first-sat"]; // "" = the same day number each month; "first-sat" = the first Saturday
   var VERSION = 1;
 
   /* ---------- dates (all local, as "YYYY-MM-DD" text) ---------- */
@@ -19,13 +20,24 @@
   function parseYmd(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2], 12, 0, 0); }
   function addDays(s, n) { var d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); }
   function weekStart(s) { var d = parseYmd(s); var back = (d.getDay() + 6) % 7; return addDays(s, -back); } // Monday
+  function daysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); } // m counts from 0
+  /* The given day number in the month n months after s's month; a short month gives its last day. */
+  function monthAt(s, n, day) {
+    var d = parseYmd(s), idx = d.getFullYear() * 12 + d.getMonth() + n, y = Math.floor(idx / 12), m = idx - y * 12;
+    return y + "-" + pad(m + 1) + "-" + pad(Math.min(day, daysInMonth(y, m)));
+  }
+  /* The first Saturday of the month n months after s's month. */
+  function firstSaturday(s, n) {
+    var first = monthAt(s, n, 1);
+    return addDays(first, (6 - parseYmd(first).getDay() + 7) % 7);
+  }
   function isTime(s) { return typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s); }
 
   var idCounter = 0;
   function uid() { idCounter++; return Date.now().toString(36) + "-" + idCounter.toString(36) + Math.random().toString(36).slice(2, 7); }
 
   /* ---------- state ---------- */
-  function newState() { return { v: VERSION, goals: [], log: [], settings: { notify: false } }; }
+  function newState() { return { v: VERSION, goals: [], log: [], settings: { notify: false, seeds: [] } }; }
 
   function str(v, max) { return typeof v === "string" ? v.slice(0, max) : ""; }
 
@@ -55,10 +67,24 @@
       createdAt: isYmd(g.createdAt) ? g.createdAt : today,
       completedAt: repeat === "none" && isYmd(g.completedAt) ? g.completedAt : "",
       history: (Array.isArray(g.history) ? g.history : []).filter(isYmd),
+      monthRule: repeat === "monthly" && g.monthRule === "first-sat" ? "first-sat" : "",
+      monthDay: 0,
+      end: "",
       undo: null
     };
     if (out.repeat !== "none" && !out.date) out.date = today;
     if (out.reminder && !out.date) out.date = today;
+    if (out.reminder && isTime(g.end) && g.end > out.reminder) out.end = g.end; // an end time needs a start time
+    if (out.monthRule === "first-sat") {
+      // a date that is not a first Saturday moves to the next one
+      var sat = firstSaturday(out.date, 0);
+      out.date = sat >= out.date ? sat : firstSaturday(out.date, 1);
+    } else if (out.repeat === "monthly") {
+      // monthDay remembers "the 31st" while the date sits on Feb 28, so March goes back to the 31st
+      var md = g.monthDay;
+      out.monthDay = typeof md === "number" && md >= 1 && md <= 31 && md === Math.floor(md) && monthAt(out.date, 0, md) === out.date
+        ? md : parseYmd(out.date).getDate();
+    }
     return out;
   }
 
@@ -76,7 +102,9 @@
       return { id: str(e.id, 60) || uid(), d: e.d, k: e.k, g: str(e.g, 60), s: str(e.s, 60), t: str(e.t, 300),
         gt: str(e.gt, 200), a: AREAS.indexOf(e.a) >= 0 ? e.a : "spiritual" };
     });
-    var settings = { notify: !!(obj.settings && obj.settings.notify) };
+    var seeds = obj.settings && Array.isArray(obj.settings.seeds) ? obj.settings.seeds : [];
+    var settings = { notify: !!(obj.settings && obj.settings.notify),
+      seeds: seeds.filter(function (k, i) { return typeof k === "string" && k && k.length <= 60 && seeds.indexOf(k) === i; }) };
     return { v: VERSION, goals: goals, log: log, settings: settings };
   }
 
@@ -118,6 +146,7 @@
     var last = g.history[g.history.length - 1];
     if (!(g.date > today)) return false;
     if (g.repeat === "daily") return last === today;
+    if (g.repeat === "monthly") return last.slice(0, 7) === today.slice(0, 7) && last <= today;
     return last >= weekStart(today) && last <= today;
   }
 
@@ -127,7 +156,14 @@
     return { done: done, total: total, pct: total ? Math.round((done / total) * 100) : 0 };
   }
 
-  function nextDate(date, repeat, today) {
+  /* opts (monthly only): { rule: "first-sat" } or { day: 31 }. */
+  function nextDate(date, repeat, today, opts) {
+    if (repeat === "monthly") {
+      var base = date || today, n = 1, next;
+      var rule = opts && opts.rule, day = (opts && opts.day) || parseYmd(base).getDate();
+      do { next = rule === "first-sat" ? firstSaturday(base, n) : monthAt(base, n, day); n++; } while (next <= today);
+      return next;
+    }
     var step = repeat === "weekly" ? 7 : 1;
     var d = addDays(date || today, step);
     while (d <= today) d = addDays(d, step);
@@ -155,7 +191,7 @@
     g.undo = { date: g.date, steps: JSON.parse(JSON.stringify(g.steps)), trigger: triggerStepId || "" };
     g.history.push(today);
     logAdd(state, g, "goal", null, today);
-    g.date = nextDate(g.date, g.repeat, today);
+    g.date = nextDate(g.date, g.repeat, today, { rule: g.monthRule, day: g.monthDay });
     g.steps.forEach(function (s) { s.done = false; s.doneAt = ""; });
     return { goal: g, rolled: true };
   }
@@ -249,17 +285,21 @@
     return out;
   }
 
-  function runs(days, today, step) {
-    // days: sorted unique "YYYY-MM-DD"; step: 1 (days) or 7 (weeks, days are week starts)
+  function byDays(d, n) { return addDays(d, n); }
+  function byWeeks(d, n) { return addDays(d, 7 * n); }
+  function byMonths(d, n) { return monthAt(d, n, 1); }
+  function monthStart(d) { return d.slice(0, 7) + "-01"; }
+  function runs(days, today, shift) {
+    // days: sorted unique "YYYY-MM-DD" period starts (days, Mondays or firsts of the month); shift moves by n periods
     var set = {}, best = 0, run = 0, prev = "";
     days.forEach(function (d) {
       set[d] = true;
-      run = prev && addDays(prev, step) === d ? run + 1 : 1;
+      run = prev && shift(prev, 1) === d ? run + 1 : 1;
       if (run > best) best = run;
       prev = d;
     });
-    var cur = 0, d = set[today] ? today : addDays(today, -step);
-    while (set[d]) { cur++; d = addDays(d, -step); }
+    var cur = 0, d = set[today] ? today : shift(today, -1);
+    while (set[d]) { cur++; d = shift(d, -1); }
     return { current: cur, best: best };
   }
   function uniqSorted(list) {
@@ -269,12 +309,13 @@
 
   /* Days in a row with at least one thing done. Today not done yet does not break it. */
   function streak(state, today) {
-    return runs(uniqSorted(state.log.map(function (e) { return e.d; }).filter(function (d) { return d <= today; })), today, 1);
+    return runs(uniqSorted(state.log.map(function (e) { return e.d; }).filter(function (d) { return d <= today; })), today, byDays);
   }
 
   function goalStreak(g, today) {
-    if (g.repeat === "daily") return runs(uniqSorted(g.history), today, 1);
-    if (g.repeat === "weekly") return runs(uniqSorted(g.history.map(weekStart)), weekStart(today), 7);
+    if (g.repeat === "daily") return runs(uniqSorted(g.history), today, byDays);
+    if (g.repeat === "weekly") return runs(uniqSorted(g.history.map(weekStart)), weekStart(today), byWeeks);
+    if (g.repeat === "monthly") return runs(uniqSorted(g.history.map(monthStart)), monthStart(today), byMonths);
     return { current: 0, best: 0 };
   }
 
@@ -308,18 +349,60 @@
     if (g.reminder) {
       var t = g.reminder.replace(":", "") + "00";
       lines.push("DTSTART:" + date + "T" + t);
-      lines.push("DURATION:PT15M");
+      if (g.end) lines.push("DTEND:" + date + "T" + g.end.replace(":", "") + "00");
+      else lines.push("DURATION:PT15M");
     } else {
       lines.push("DTSTART;VALUE=DATE:" + date);
     }
     if (g.repeat === "daily") lines.push("RRULE:FREQ=DAILY");
     if (g.repeat === "weekly") lines.push("RRULE:FREQ=WEEKLY");
+    if (g.repeat === "monthly") {
+      if (g.monthRule === "first-sat") lines.push("RRULE:FREQ=MONTHLY;BYDAY=1SA");
+      else if (g.monthDay > 28) { // "the 31st" means the last day in shorter months, not a skipped month
+        var tail = [];
+        for (var md = 28; md <= g.monthDay; md++) tail.push(md);
+        lines.push("RRULE:FREQ=MONTHLY;BYMONTHDAY=" + tail.join(",") + ";BYSETPOS=-1");
+      } else lines.push("RRULE:FREQ=MONTHLY");
+    }
     lines.push("SUMMARY:" + icsEscape(g.title));
     var desc = [g.details].concat(g.steps.map(function (s) { return "- " + s.text; })).filter(Boolean).join("\n");
     if (desc) lines.push("DESCRIPTION:" + icsEscape(desc));
     lines.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsEscape(g.title), "TRIGGER:PT0M", "END:VALARM");
     lines.push("END:VEVENT", "END:VCALENDAR");
     return lines.join("\r\n") + "\r\n";
+  }
+
+  /* Goals Orion asked to have put in for him. Each set is added once: its key is then kept in
+     settings.seeds (which travels with a backup), so a goal he deletes later stays deleted, and a
+     backup from before the set gets it on restore. Never changes or removes a goal already there. */
+  var SEEDS = [{
+    key: "spiritual-2027",
+    goals: [
+      { id: "seed-2027-christlike-attributes", title: "Christlike attributes inventory", area: "spiritual", repeat: "monthly",
+        date: "2027-01-01", details: "Once a month, before the temple." },
+      { id: "seed-2027-temple", title: "Temple, then lunch out", area: "spiritual", repeat: "monthly", monthRule: "first-sat",
+        date: "2027-01-02", reminder: "09:00", end: "15:00", steps: ["Temple, 9 AM to 3 PM", "Lunch out"],
+        details: "First Saturday of each month, 9 AM to 3 PM, then lunch out." },
+      { id: "seed-2027-christ-centered-book", title: "Read one Christ-centered book", area: "spiritual", repeat: "monthly",
+        date: "2027-01-31", details: "One Christ-centered book each month, 12 for the year, to grow my understanding of the character of Christ. Finish by the last day of the month." }
+    ]
+  }];
+
+  /* Returns how many goals were added (0 when there was nothing to do). */
+  function applySeeds(state, today) {
+    var added = 0;
+    if (!state.settings) state.settings = { notify: false };
+    if (!Array.isArray(state.settings.seeds)) state.settings.seeds = [];
+    SEEDS.forEach(function (set) {
+      if (state.settings.seeds.indexOf(set.key) >= 0) return;
+      set.goals.forEach(function (def) {
+        if (findGoal(state, def.id)) return;
+        var g = cleanGoal(Object.assign({}, def, { createdAt: today }), today);
+        if (g) { state.goals.push(g); added++; }
+      });
+      state.settings.seeds.push(set.key);
+    });
+    return added;
   }
 
   var IDEAS = {
@@ -334,7 +417,8 @@
   };
 
   return {
-    AREAS: AREAS, REPEATS: REPEATS, IDEAS: IDEAS, VERSION: VERSION,
+    AREAS: AREAS, REPEATS: REPEATS, MONTH_RULES: MONTH_RULES, IDEAS: IDEAS, SEEDS: SEEDS, VERSION: VERSION,
+    monthAt: monthAt, firstSaturday: firstSaturday, applySeeds: applySeeds,
     ymd: ymd, isYmd: isYmd, parseYmd: parseYmd, addDays: addDays, weekStart: weekStart, isTime: isTime, uid: uid,
     newState: newState, sanitizeState: sanitizeState, findGoal: findGoal,
     addGoal: addGoal, updateGoal: updateGoal, deleteGoal: deleteGoal, addStep: addStep,

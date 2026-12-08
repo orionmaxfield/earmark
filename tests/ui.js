@@ -27,11 +27,19 @@ function ok(cond, name, extra) {
   fs.mkdirSync(SHOTS, { recursive: true });
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, acceptDownloads: true });
-  const page = await ctx.newPage();
+  // Sections 1 to 13 start from an empty app: mark the 2027 starter goals as already handed out.
+  // Section 14 uses its own fresh phone, where they do arrive.
+  await ctx.addInitScript(() => {
+    if (!localStorage.getItem("goals.v1")) localStorage.setItem("goals.v1", JSON.stringify({ v: 1, goals: [], log: [], settings: { notify: false, seeds: ["spiritual-2027"] } }));
+  });
+  let page = await ctx.newPage();
   const errors = [];
-  page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
-  page.on("console", (m) => { if (m.type() === "error") errors.push("console: " + m.text()); });
-  page.on("dialog", (d) => { errors.push("browser dialog: " + d.message()); d.dismiss(); });
+  const watch = (p) => {
+    p.on("pageerror", (e) => errors.push("pageerror: " + e.message));
+    p.on("console", (m) => { if (m.type() === "error") errors.push("console: " + m.text()); });
+    p.on("dialog", (d) => { errors.push("browser dialog: " + d.message()); d.dismiss(); });
+  };
+  watch(page);
   const shot = (n) => page.screenshot({ path: path.join(SHOTS, n + ".png"), fullPage: true });
   const noSideScroll = async (n) => ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll: " + n);
   const text = (sel) => page.locator(sel).first().innerText();
@@ -273,6 +281,119 @@ function ok(cond, name, extra) {
   await noSideScroll("goal at 320"); await shot("320-goal");
   const small = await page.evaluate(() => Array.from(document.querySelectorAll("a.btn, button.btn, .step, #tabbar a")).filter((e) => e.offsetParent && e.getBoundingClientRect().height < 40).length);
   ok(small === 0, "buttons are finger-sized", small + " too small");
+
+  /* 14. A phone that has never had the 2027 Spiritual goals gets them once */
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, acceptDownloads: true });
+  await ctx2.addInitScript(() => { // this phone already holds a goal saved by version 1.0.0 (no seed list)
+    if (!localStorage.getItem("goals.v1") && !sessionStorage.getItem("t-wiped")) localStorage.setItem("goals.v1", JSON.stringify({ v: 1, log: [], settings: { notify: false },
+      goals: [{ id: "old-1", title: "Old goal from before", area: "spiritual", steps: [{ id: "s1", text: "kept step", done: true, doneAt: "2026-12-01" }], date: "", reminder: "", details: "keep", photo: "", repeat: "none", createdAt: "2026-12-01", completedAt: "", history: [] }] }));
+  });
+  page = await ctx2.newPage(); watch(page);
+  await page.goto(base);
+  await page.waitForSelector(".tiles");
+  ok((await text("#toast")).includes("3 new goals added under Spiritual"), "first open says the goals were added");
+  ok((await page.locator(".tile .count").allInnerTexts()).join() === "4,0,0,0", "Spiritual shows the old goal plus 3 new ones");
+  s = await state();
+  ok(s.goals.map((g) => g.id).join() === "old-1,seed-2027-christlike-attributes,seed-2027-temple,seed-2027-christ-centered-book", "the three goals are saved after the old one");
+  ok(s.goals[0].title === "Old goal from before" && s.goals[0].steps[0].done && s.goals[0].details === "keep", "the old goal is untouched");
+  await page.goto(base + "#/area/spiritual");
+  const cards = await page.locator(".goal").allInnerTexts();
+  ok(cards.length === 4, "four cards under Spiritual", String(cards.length));
+  const card = (t) => cards.find((c) => c.includes(t)) || "";
+  ok(card("Christlike attributes inventory").includes("Jan 1, 2027") && card("Christlike attributes inventory").includes("Monthly"), "inventory: Jan 1, 2027, monthly", card("Christlike"));
+  ok(card("Temple, then lunch out").includes("Sat, Jan 2, 2027, 9:00 AM to 3:00 PM") && card("Temple").includes("Monthly, 1st Saturday") && card("Temple").includes("0 of 2 steps"), "temple: first Saturday 9 to 3, two steps", card("Temple"));
+  ok(card("Read one Christ-centered book").includes("Jan 31, 2027") && card("Read one").includes("Monthly"), "book: due the end of January", card("Read one"));
+  await noSideScroll("spiritual with the 2027 goals"); await shot("11-spiritual-2027");
+  await page.reload(); await page.waitForSelector(".goal");
+  await page.goto(base + "#/"); await page.reload(); await page.waitForSelector(".tiles");
+  ok((await state()).goals.length === 4 && await page.locator("#toast").isHidden(), "reloading adds nothing more and says nothing");
+
+  // the temple goal: screen, calendar file, doing it
+  await page.goto(base + "#/goal/seed-2027-temple");
+  await page.waitForSelector(".steps");
+  ok((await text('[data-act="complete"]')) === "Done for this month", "monthly goal button wording");
+  ok((await text("#app")).includes("Reminder set for 9:00 AM"), "temple reminder at 9");
+  await shot("12-temple");
+  const [tics] = await Promise.all([page.waitForEvent("download"), page.click('[data-act="ics"]')]);
+  const ticsPath = path.join(os.tmpdir(), "goals-test-temple-" + process.pid + ".ics");
+  await tics.saveAs(ticsPath);
+  const ticsText = fs.readFileSync(ticsPath, "utf8"); fs.unlinkSync(ticsPath);
+  ok(ticsText.includes("DTSTART:20270102T090000") && ticsText.includes("DTEND:20270102T150000") && ticsText.includes("RRULE:FREQ=MONTHLY;BYDAY=1SA"), "calendar file: 9 to 3, first Saturday every month");
+  await page.locator(".step").nth(0).click();
+  await page.locator(".step").nth(1).click();
+  s = await state();
+  const temple = s.goals.find((g) => g.id === "seed-2027-temple");
+  const expectNext = await page.evaluate((d) => GoalsLogic.nextDate("2027-01-02", "monthly", d, { rule: "first-sat" }), todayYmd);
+  ok(temple.date === expectNext && new Date(temple.date + "T12:00:00").getDay() === 6 && +temple.date.slice(8) <= 7 && temple.history.length === 1, "both steps done: rolls to the next first Saturday", temple.date);
+  ok((await text("#toast")).includes("Done for this month") && (await text(".meta")).includes("Done this month"), "says done for this month");
+  await page.click("#toast button"); // Undo
+  ok((await state()).goals.find((g) => g.id === "seed-2027-temple").date === "2027-01-02", "Undo puts the temple goal back on Jan 2");
+  await page.locator(".step").nth(0).click(); // untick the step Undo left ticked
+
+  // editing keeps the monthly rule; the form offers the monthly choices
+  await page.click('a:has-text("Edit")');
+  await page.waitForSelector("#f-rep");
+  ok((await page.inputValue("#f-rep")) === "monthly:first-sat" && (await page.inputValue("#f-end")) === "15:00" && (await page.inputValue("#f-rem")) === "09:00", "edit form shows first Saturday, 9 to 3");
+  ok((await page.locator("#f-rep option").allInnerTexts()).join("|") === "Does not repeat|Every day|Every week|Every month|First Saturday of every month", "repeat choices");
+  await noSideScroll("edit temple"); await shot("13-edit-temple");
+  await page.fill("#f-details", "First Saturday. Bring a friend.");
+  await page.click('button[type=submit]');
+  await page.waitForSelector(".steps");
+  const t2 = (await state()).goals.find((g) => g.id === "seed-2027-temple");
+  ok(t2.monthRule === "first-sat" && t2.end === "15:00" && t2.date === "2027-01-02" && t2.details === "First Saturday. Bring a friend." && t2.steps.length === 2, "edit saves and keeps the rule, times and steps");
+
+  // a new monthly goal from the form
+  await page.goto(base + "#/new/physical");
+  await page.fill("#f-title", "Long hike");
+  await page.selectOption("#f-rep", "monthly");
+  await page.click('button[type=submit]');
+  await page.waitForSelector('[data-act="complete"]');
+  const hike = (await state()).goals.find((g) => g.title === "Long hike");
+  ok(hike.repeat === "monthly" && hike.monthRule === "" && hike.date === todayYmd && hike.monthDay === +todayYmd.slice(8), "new monthly goal starts today, same day each month");
+  await page.click('[data-act="complete"]');
+  const hike2 = (await state()).goals.find((g) => g.title === "Long hike");
+  ok(hike2.date === (await page.evaluate((d) => GoalsLogic.monthAt(d, 1, +d.slice(8)), todayYmd)) && (await text(".meta")).includes("Done this month"), "done: back next month", hike2.date);
+
+  // deleting one of the three: it stays gone
+  await page.goto(base + "#/goal/seed-2027-christ-centered-book");
+  await page.click('[data-act="delete"]'); await page.click("#dialog [data-yes]");
+  await page.waitForSelector(".tabs");
+  await page.reload(); await page.waitForSelector(".tabs");
+  s = await state();
+  ok(!s.goals.some((g) => g.id === "seed-2027-christ-centered-book") && s.goals.length === 4, "a deleted starter goal does not come back");
+
+  // backup, wipe to a brand-new phone, restore: his data wins, nothing doubled
+  await page.goto(base + "#/settings");
+  const [dl2] = await Promise.all([page.waitForEvent("download"), page.click('[data-act="export"]')]);
+  const backup2 = path.join(os.tmpdir(), "goals-test-backup2-" + process.pid + ".json");
+  await dl2.saveAs(backup2);
+  const before2 = await stable();
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.setItem("t-wiped", "1"); });
+  await page.reload(); await page.goto(base + "#/"); await page.waitForSelector(".tiles");
+  ok((await page.locator(".tile .count").allInnerTexts()).join() === "3,0,0,0", "a brand-new phone starts with the three goals");
+  await page.goto(base + "#/settings");
+  await page.setInputFiles("#import-file", backup2);
+  await page.waitForSelector("#dialog .sheet");
+  await page.click("#dialog [data-yes]");
+  await page.waitForSelector(".tiles");
+  ok((await stable()) === before2, "restore brings back exactly his data (deleted goal still gone, edit kept)");
+  // a backup made by version 1.0.0 gets the three goals on restore
+  const oldBackup = path.join(os.tmpdir(), "goals-test-oldbackup-" + process.pid + ".json");
+  fs.writeFileSync(oldBackup, JSON.stringify({ app: "goals", version: "1.0.0", state: { v: 1, log: [], settings: { notify: false }, goals: [{ id: "b1", title: "From an old backup", area: "social", repeat: "weekly", date: "2026-11-30" }] } }));
+  await page.goto(base + "#/settings");
+  await page.setInputFiles("#import-file", oldBackup);
+  await page.waitForSelector("#dialog .sheet");
+  await page.click("#dialog [data-yes]");
+  await page.waitForSelector(".tiles");
+  s = await state();
+  ok(s.goals.length === 4 && s.goals[0].id === "b1" && s.goals.filter((g) => g.id.indexOf("seed-2027-") === 0).length === 3, "an old backup is restored whole and gets the three goals once");
+  [backup2, oldBackup].forEach((f) => { try { fs.unlinkSync(f); } catch (e) { /* fine */ } });
+
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const [n, h] of [["spiritual", "#/area/spiritual"], ["temple", "#/goal/seed-2027-temple"], ["temple edit", "#/edit/seed-2027-temple"], ["home", "#/"]]) {
+    await page.goto(base + h); await page.waitForTimeout(80);
+    await noSideScroll(n + " with the 2027 goals at 320"); await shot("320-2027-" + n.replace(" ", "-"));
+  }
 
   ok(errors.length === 0, "no page errors, console errors or browser dialogs", errors.join(" | "));
   await browser.close(); server.close();
