@@ -13,6 +13,7 @@ import { SCHEMA as USAGE_SCHEMA } from "./books/_usage.js";
      ACCESS_TEAM_DOMAIN  the Access team domain, e.g. myteam.cloudflareaccess.com
      ACCESS_AUD          the Access application's Audience (AUD) tag; several, comma separated,
                          when previews have their own Access application
+     AUDIBLE_SYNC_CLIENT_ID, AUDIBLE_SYNC_EMAIL   optional: the nightly Audible job (see serviceAccount below)
    Binding: DB          the D1 database. Its tables are created on the first request. */
 export const touchUser = (db, email) => db.prepare("UPDATE users SET last_seen = ?2 WHERE email = ?1").bind(email, new Date().toISOString());
 
@@ -97,7 +98,22 @@ async function verifiedEmail(request, env) {
   if (typeof claims.nbf === "number" && claims.nbf > now + 60) return { reason: "not-yet-valid" };
   if (typeof claims.iss !== "string" || claims.iss.replace(/\/+$/, "") !== origin) return { reason: "wrong-issuer" };
   const email = typeof claims.email === "string" ? claims.email.trim().toLowerCase() : "";
-  return /^[^@\s]+@[^@\s]+$/.test(email) ? { email } : { reason: "no-email" };
+  if (/^[^@\s]+@[^@\s]+$/.test(email)) return { email };
+  // an Access service token (a job, not a person): no email, and common_name holds the token's Client ID
+  if (typeof claims.common_name === "string" && claims.common_name) return { service: claims.common_name };
+  return { reason: "no-email" };
+}
+
+/* A job signed in with an Access service token. Only one is known: the nightly Audible sync, which may call
+   /api/audible/ingest and nothing else, and always acts on one account.
+     AUDIBLE_SYNC_CLIENT_ID  the service token's Client ID (ends in .access)
+     AUDIBLE_SYNC_EMAIL      the Earmark account the Audible library belongs to
+   Without both settings every service token is refused. */
+export const AUDIBLE_PATH = "/api/audible/ingest";
+function serviceAccount(request, env, clientId) {
+  const id = String(env.AUDIBLE_SYNC_CLIENT_ID || "").trim(), email = String(env.AUDIBLE_SYNC_EMAIL || "").trim().toLowerCase();
+  if (!id || clientId !== id || !/^[^@\s]+@[^@\s]+$/.test(email)) return null;
+  return new URL(request.url).pathname === AUDIBLE_PATH ? email : null;
 }
 
 export async function onRequest(context) {
@@ -106,6 +122,12 @@ export async function onRequest(context) {
   let check;
   try { check = await verifiedEmail(request, env); } catch (err) { return json({ error: "Couldn't check your sign-in. Try again." }, 503); }
   // the reason (e.g. "wrong-audience") helps tell a sign-in that expired from a setting that's wrong; it reveals nothing about any account
+  if (check.service) {
+    const account = serviceAccount(request, env, check.service);
+    if (!account) return json({ error: "This service token isn't allowed here.", reason: "service-not-allowed" }, 401);
+    check = { email: account };
+    context.data.service = "audible";
+  }
   if (!check.email) return json({ error: "Sign in again to sync.", reason: check.reason }, 401);
   const email = check.email;
   context.data.email = email;
