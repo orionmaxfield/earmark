@@ -1,0 +1,28 @@
+# Runs every tests/*.test.js on every push and pull request. Reminders and backup are plain Node.
+# The a11y check needs Playwright with Chromium: it is installed into a scratch folder outside the
+# checkout and pointed to with PLAYWRIGHT_DIR (without it the check prints SKIP). Chromium is about 150 MB per run.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: Reminders, backup and a11y checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright and Chromium
+        run: |
+          mkdir -p "$RUNNER_TEMP/playwright" && cd "$RUNNER_TEMP/playwright"
+          npm init -y >/dev/null
+          npm install playwright@1.65.1
+          npx playwright install --with-deps chromium
+      - name: All checks
+        env:
+          PLAYWRIGHT_DIR: ${{ runner.temp }}/playwright/node_modules/playwright
+        run: node tests/all.js
