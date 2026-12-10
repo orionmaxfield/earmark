@@ -1,5 +1,5 @@
 /* Screens and pop-ups in a real browser: every control has a name a screen reader can say, ids are unique, dialogs are
-   named, closed sheets are inert, Escape and Tab behave in a question over a sheet, and the page loads with no errors.
+   named, the toast is a live region, closed sheets are inert, Escape and Tab behave in a question over a sheet, and the page loads with no errors.
    Serves this folder on a local port; nothing leaves the machine.
      node tests/a11y.test.js
    Needs Playwright with Chromium. It looks in this repo's node_modules, then in PLAYWRIGHT_DIR, then in a few sibling
@@ -47,6 +47,7 @@ srv.listen(0, async () => {
       lang: document.documentElement.lang, title: document.title,
       sources: ["obSrc", "pastSrc"].map(id => document.getElementById(id).getAttribute("aria-label")),
       note: document.getElementById("noteIn").getAttribute("aria-label"),
+      toast: [document.getElementById("toast").getAttribute("role"), document.getElementById("toast").getAttribute("aria-atomic")],
     };
     function byIdsLater(e) { const v = e.getAttribute("aria-labelledby"); return v && v.split(/\s+/).every(id => document.getElementById(id)); }   // a title filled in when it opens
   });
@@ -60,6 +61,7 @@ srv.listen(0, async () => {
   ok(a.lang === "en" && a.title, "the page has a language and a title", a);
   eq(a.sources, ["Where the hours are from", "Where the hours are from"], "the two 'hours from' source menus say what they choose");
   eq(a.note, "Note", "the listening note box is named, not just a placeholder");
+  eq(a.toast, ["status", "true"], "the toast is a live region, so \"Saved\" and the like are read out");
 
   /* pop-ups: a closed sheet is inert; opening moves focus in; Escape closes and returns focus; a question over a sheet keeps Tab inside */
   const st = () => pg.evaluate(() => ({
