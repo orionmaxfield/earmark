@@ -1,0 +1,35 @@
+# Runs the logic checks and the headless phone walk-through on every push and pull request.
+# This repo has no package.json: Playwright is installed into a scratch folder outside the checkout
+# and tests/ui.js is given that path as its one argument. Chromium is about 150 MB per run.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: Logic and UI checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Logic checks
+        run: node tests/logic.test.js
+      - name: Install Playwright and Chromium
+        run: |
+          mkdir -p "$RUNNER_TEMP/playwright" && cd "$RUNNER_TEMP/playwright"
+          npm init -y >/dev/null
+          npm install playwright@1.65.1
+          npx playwright install --with-deps chromium
+      - name: UI walk-through (headless Chromium)
+        run: node tests/ui.js "$RUNNER_TEMP/playwright/node_modules/playwright"
+      - name: Keep screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: tests/shots/
+          if-no-files-found: ignore
