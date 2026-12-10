@@ -1,5 +1,5 @@
 /* Goals service worker: keeps the app shell so it opens without a connection. No goal data passes through here. */
-var CACHE = "goals-shell-v5";
+var CACHE = "goals-shell-v6";
 var SHELL = ["./", "index.html", "styles.css", "logic.js", "app.js", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png"];
 
 self.addEventListener("install", function (e) {

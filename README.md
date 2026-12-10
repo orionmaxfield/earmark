@@ -45,6 +45,14 @@ Every goal carries `year`, `area`, `kind` (`check` = yes/no by its repeat, `quar
 - Settings > Goals by year (`#/manage`): edit, retire / bring back, and "Start next year from this year"
   (`copyYear`: fresh copies, old year untouched). A year before the current one is read-only on these screens.
 
+## Keyboard and screen readers (2.0.1)
+
+The Dec 6 polish (branch `goals-polish-dec6`, made on 1.0.0) carried over: the screen is a `<main>` and is
+no longer `aria-live` (a screen reader stops re-reading the whole page on every redraw; the toast still
+announces), the browser tab is named after the open screen ("Check-in · Goals"), the bottom bar marks the
+open tab with `aria-current`, progress bars have a name, Escape cancels a question and Tab stays inside it,
+and after a question or a step tick the keyboard focus goes back where it was. Service worker cache `v6`.
+
 ## Deploy
 
 Cloudflare Pages project `earmark`, branch `goals` of github.com/orionmaxfield/earmark (remote `pages`).

@@ -258,6 +258,35 @@ function ok(cond, name, extra) {
   await page.click('[data-act="unlockoff"]'); await page.click("#dialog [data-yes]");
   ok((await page.evaluate(() => localStorage.getItem("goals.lock"))) === null, "passcode can be turned off");
 
+  /* 11b. Keyboard: Escape cancels a question and focus goes back; a checked step keeps focus; the bar marks the open tab */
+  await page.goto(base + "#/settings");
+  await page.fill('[data-form="lock"] input', "2468");
+  await page.click('[data-form="lock"] button[type=submit]');
+  await page.waitForSelector('[data-act="unlockoff"]');
+  await page.focus('[data-act="unlockoff"]'); await page.keyboard.press("Enter");
+  await page.waitForSelector("#dialog:not([hidden])");
+  await page.keyboard.press("Tab"); await page.keyboard.press("Tab"); await page.keyboard.press("Tab");
+  ok(await page.evaluate(() => !!document.activeElement.closest("#dialog")), "Tab stays inside the open question");
+  await page.keyboard.press("Escape");
+  ok(await page.locator("#dialog").isHidden() && (await page.evaluate(() => localStorage.getItem("goals.lock"))) !== null, "Escape cancels the question and changes nothing");
+  await page.waitForTimeout(50);
+  ok(await page.evaluate(() => document.activeElement.getAttribute("data-act") === "unlockoff"), "focus returns to the button that asked");
+  await page.click('[data-act="unlockoff"]'); await page.click("#dialog [data-yes]");
+  ok((await page.evaluate(() => localStorage.getItem("goals.lock"))) === null, "passcode off again after the keyboard check");
+  const kbId = await page.evaluate(() => {
+    const st = JSON.parse(localStorage.getItem("goals.v1")), id = "kbtest1";
+    st.goals.push(Object.assign({}, st.goals[0], { id: id, title: "Keyboard check", completedAt: "", repeat: "none", photo: "", undo: null,
+      steps: [{ id: "kb-s1", text: "One", done: false, doneAt: "" }, { id: "kb-s2", text: "Two", done: false, doneAt: "" }] }));
+    localStorage.setItem("goals.v1", JSON.stringify(st)); return id;
+  });
+  await page.goto(base + "#/goal/" + kbId); await page.reload();
+  await page.waitForSelector('.step[data-id="kb-s1"]');
+  await page.focus('.step[data-id="kb-s1"]'); await page.keyboard.press("Enter");
+  ok(await page.evaluate(() => { const a = document.activeElement; return a.getAttribute("data-id") === "kb-s1" && a.getAttribute("aria-checked") === "true"; }), "a step checked by keyboard keeps the focus");
+  await page.evaluate((id) => { const st = JSON.parse(localStorage.getItem("goals.v1")); st.goals = st.goals.filter((g) => g.id !== id); st.log = (st.log || []).filter((e) => e.g !== id); localStorage.setItem("goals.v1", JSON.stringify(st)); }, kbId);
+  await page.goto(base + "#/week"); await page.reload();
+  ok((await page.locator('#tabbar a[aria-current="page"]').count()) === 1 && (await page.locator('#tabbar a[aria-current="page"]').getAttribute("data-tab")) === "week", "the bottom bar marks the open tab");
+
   /* 12. Installable + offline */
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.webmanifest"), "utf8"));
   ok(manifest.display === "standalone" && manifest.icons.every((i) => fs.existsSync(path.join(ROOT, i.src))), "manifest is valid and its icons exist");

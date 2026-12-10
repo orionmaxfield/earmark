@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var L = window.GoalsLogic;
-  var APP_VERSION = "2.0.0";
+  var APP_VERSION = "2.0.1";
   var KEY = "goals.v1", LOCK_KEY = "goals.lock", FIRED_KEY = "goals.fired", UNLOCK_KEY = "goals.unlocked";
   var AREA_NAMES = { spiritual: "Spiritual", physical: "Physical", emotional: "Emotional", social: "Social", intellectual: "Intellectual", financial: "Financial", work: "Work", home: "Home" };
   /* The Repeat list. "monthly:first-sat" is saved as repeat "monthly" with monthRule "first-sat". */
@@ -75,7 +75,7 @@
   }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many || one + "s"); }
   function bar(pct, thin) {
-    return '<div class="bar' + (thin ? " thin" : "") + '" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></div>';
+    return '<div class="bar' + (thin ? " thin" : "") + '" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></div>';
   }
 
   var toastTimer = 0;
@@ -95,11 +95,22 @@
         '<p class="muted">' + esc(text) + '</p><div class="btns"><button type="button" class="btn grow" data-no>Cancel</button>' +
         '<button type="button" class="btn grow ' + (danger ? "danger" : "primary") + '" data-yes>' + esc(okLabel) + "</button></div></div>";
       el.hidden = false;
-      function close(v) { el.hidden = true; el.innerHTML = ""; resolve(v); }
-      el.querySelector("[data-no]").onclick = function () { close(false); };
-      el.querySelector("[data-yes]").onclick = function () { close(true); };
+      var opener = document.activeElement, no = el.querySelector("[data-no]"), yes = el.querySelector("[data-yes]");
+      function close(v) {
+        el.hidden = true; el.innerHTML = ""; el.onkeydown = null;
+        resolve(v);
+        // hand the keyboard back to the button that opened the question, if that screen is still showing
+        setTimeout(function () { if (opener && document.contains(opener) && opener.focus) opener.focus(); }, 0);
+      }
+      no.onclick = function () { close(false); };
+      yes.onclick = function () { close(true); };
       el.onclick = function (e) { if (e.target === el) close(false); };
-      el.querySelector("[data-no]").focus();
+      // Escape means Cancel, and Tab stays inside the question while it is open
+      el.onkeydown = function (e) {
+        if (e.key === "Escape") { e.preventDefault(); close(false); }
+        else if (e.key === "Tab") { e.preventDefault(); (document.activeElement === no ? yes : no).focus(); }
+      };
+      no.focus();
     });
   }
 
@@ -419,7 +430,7 @@
   function render() {
     var parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
     var html, tab = "home", form = false;
-    if (isLocked()) { document.body.className = "locked"; app.innerHTML = lockScreen(); return; }
+    if (isLocked()) { document.body.className = "locked"; app.innerHTML = lockScreen(); document.title = "Goals"; return; }
     switch (parts[0]) {
       case "": html = homeScreen(); break;
       case "area": html = areaScreen(parts[1], parts[2]); break;
@@ -435,8 +446,14 @@
     }
     document.body.className = form ? "noform" : "";
     app.innerHTML = html;
-    Array.prototype.forEach.call(document.querySelectorAll("#tabbar a"), function (a) { a.classList.toggle("on", a.getAttribute("data-tab") === tab); });
-    document.title = "Goals";
+    Array.prototype.forEach.call(document.querySelectorAll("#tabbar a"), function (a) {
+      var on = a.getAttribute("data-tab") === tab;
+      a.classList.toggle("on", on);
+      if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    // Name the tab after the screen, so a screen reader and the browser history say where you are.
+    var h1 = app.querySelector("h1"), name = h1 && parts[0] ? h1.textContent.trim() : "";
+    document.title = name ? name + " · Goals" : "Goals";
   }
   var lastHash = null, lastDay = L.ymd(new Date());
   window.addEventListener("hashchange", function () {
@@ -467,6 +484,8 @@
       var r = L.toggleStep(state, id, el.getAttribute("data-id"), t);
       if (!r) return;
       save(); render();
+      // the screen was redrawn: put the keyboard back on the step that was just checked
+      var again = app.querySelector('.step[data-id="' + el.getAttribute("data-id") + '"]'); if (again) again.focus();
       if (r.completed) toast(finishedMessage(r.goal, r.rolled), undoFor(id));
     }
     else if (act === "complete") {
