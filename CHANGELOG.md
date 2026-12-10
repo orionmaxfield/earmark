@@ -2,6 +2,19 @@
 
 Newest first. The version is shown in Settings > About.
 
+## 0.20.4 (Dec 10, 2026) - branch `claude/overnight-dec9` (overnight build, not merged)
+
+A restore keeps every day inside 24 hours, and the Nov 18 screenshot walk is back in working order. No change to sync, the database, settings or how anything counts.
+
+Fixes
+- Restore from backup (and the imports that share its check): a day's sessions can no longer add up past 24 hours. The rule is the one logging has had since 0.18.2 (typed time) and 0.18.3 (timer time): on each day the sessions are taken in time order and each keeps what fits beside the ones before it, so the latest is trimmed to what is left, or left out when nothing is. Each one touched counts in the note after the restore ("1 value corrected"). Exactly 24 hours on a day is fine, and each day is checked on its own. Before this, a backup edited by hand (or from a build before 0.18.2) could restore 30 hours onto one day and hand out medals for it.
+
+Checks
+- `tests/backup.test.js`: 93 checks (13 new: exactly 24 hours stays, a minute over trims the latest session by time rather than by its place in the list, a full day drops the next session as a correction, two days are independent). The suite is now 677 checks.
+- `tests/walk.js`: the Nov 18 screenshot walk (70-odd screens at iPhone size over rich, empty and first-run states) now lives in the repo and runs clean on this build. Its four steps that timed out on every build since Nov 18 were the script's own mistakes, not the app's: Previous clicked on the Week view where there is nothing earlier to show, the calendar chart style clicked off the Day view (the only view it is offered on), and two clicks at setup after its four screens had closed. Five more had broken since 0.20.0 made the first Home box "days this week", so Stats never opened. The details are in NOTES.md. It is pictures to look at, not pass/fail checks, so `node tests/all.js` leaves it out.
+
+Not changed: nothing under `functions/api/audible` or any Audible import code, the beta end date (still Nov 13, 2026), the service worker.
+
 ## 0.20.3 (Dec 9, 2026) - branch `claude/overnight-dec9` (overnight build, not merged)
 
 A restore checks every field, three controls get names for screen readers, and the checks now run as one suite. No change to sync, the database, settings or how anything counts.
