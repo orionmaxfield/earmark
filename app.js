@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var L = window.GoalsLogic;
-  var APP_VERSION = "2.0.1";
+  var APP_VERSION = "2.0.2";
   var KEY = "goals.v1", LOCK_KEY = "goals.lock", FIRED_KEY = "goals.fired", UNLOCK_KEY = "goals.unlocked";
   var AREA_NAMES = { spiritual: "Spiritual", physical: "Physical", emotional: "Emotional", social: "Social", intellectual: "Intellectual", financial: "Financial", work: "Work", home: "Home" };
   /* The Repeat list. "monthly:first-sat" is saved as repeat "monthly" with monthRule "first-sat". */

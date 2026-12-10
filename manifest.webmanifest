@@ -1,7 +1,7 @@
 {
   "name": "Goals",
   "short_name": "Goals",
-  "description": "Personal goals in four areas of growth, with steps, streaks and a weekly view.",
+  "description": "Personal goals in eight areas of growth, with steps, streaks and a weekly view.",
   "start_url": "./#/",
   "scope": "./",
   "display": "standalone",

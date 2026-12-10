@@ -53,6 +53,12 @@ announces), the browser tab is named after the open screen ("Check-in · Goals")
 open tab with `aria-current`, progress bars have a name, Escape cancels a question and Tab stays inside it,
 and after a question or a step tick the keyboard focus goes back where it was. Service worker cache `v6`.
 
+## 2.0.2
+
+Two one-line fixes: the manifest description says eight areas (it said four), and the service worker's
+`SHELL` list now includes `icons/icon-maskable-512.png`, which the manifest names. Service worker cache `v7`.
+`package.json` added with the two test scripts (below); the site itself is unchanged and still has no build step.
+
 ## Deploy
 
 Cloudflare Pages project `earmark`, branch `goals` of github.com/orionmaxfield/earmark (remote `pages`).
@@ -63,6 +69,9 @@ pushing the previous commit back to `goals`.
 
     node tests/logic.test.js                      # rules, no browser needed
     node tests/ui.js <path to playwright module>  # phone walk-through at 390 and 320 wide, headless
+
+Or through `package.json`: `npm test` runs the logic checks; `PLAYWRIGHT_DIR=<path to playwright module> npm run test:ui`
+runs the phone walk-through (locally that path is `../strive/node_modules/playwright`).
 
 ## Things to know
 

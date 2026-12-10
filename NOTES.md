@@ -12,14 +12,13 @@ still open.
   2.0.0 (the only conflicts were the version strings) and `tests/ui.js` gained their six keyboard
   checks: logic 37 passed, UI 148 passed (was 142) at 390 and 320 wide. Version 2.0.1, cache `v6`.
   Once this is merged, `goals-polish-dec6` is fully included and can be deleted.
+- **2.0.2: the two one-line fixes and the test scripts.** Manifest description says eight areas,
+  `SHELL` lists `icons/icon-maskable-512.png`, cache `v7`. `package.json` has `test` (logic) and
+  `test:ui` (reads `$PLAYWRIGHT_DIR`). Open items 1 and 2 below are done.
 
 ## Open items (ranked)
 
-1. `manifest.webmanifest` still says "four areas of growth" (there are eight), and the service
-   worker's `SHELL` list does not include `icons/icon-maskable-512.png`, which the manifest names.
-   Two one-line fixes; no decision needed.
-2. `tests/ui.js` needs a path to a Playwright install (it borrows `strive/node_modules/playwright`
-   today). A `package.json` with `"test"` and `"test:ui"` scripts, or a line in the README naming the
-   shared path, would make the two commands one `npm test`.
+1. ~~`manifest.webmanifest` "four areas" and the missing `icon-maskable-512.png` in `SHELL`~~ done in 2.0.2.
+2. ~~`package.json` with `"test"` and `"test:ui"` scripts~~ done in 2.0.2; `test:ui` reads `$PLAYWRIGHT_DIR`.
 3. Branch housekeeping: local `main` is still 1.0.0 while `goals` (the deploy branch) carries 2.0.0.
    Either fast-forward `main` to the deploy branch or drop it, so there is one obvious trunk.

@@ -1,6 +1,6 @@
 # Runs the logic checks and the headless phone walk-through on every push and pull request.
-# This repo has no package.json: Playwright is installed into a scratch folder outside the checkout
-# and tests/ui.js is given that path as its one argument. Chromium is about 150 MB per run.
+# package.json has no dependencies: Playwright is installed into a scratch folder outside the checkout
+# and tests/ui.js is given that path as its one argument (npm run test:ui reads it from PLAYWRIGHT_DIR). Chromium is about 150 MB per run.
 name: Tests
 
 on:
