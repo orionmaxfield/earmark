@@ -2,6 +2,20 @@
 
 Newest first. The version is shown in Settings > About.
 
+## 0.20.3 (Dec 9, 2026) - branch `claude/overnight-dec9` (overnight build, not merged)
+
+A restore checks every field, three controls get names for screen readers, and the checks now run as one suite. No change to sync, the database, settings or how anything counts.
+
+Fixes
+- Restore from backup (and the imports that share its check): the fields 0.20.0 added to a book are now looked over before anything is saved. A rating that isn't 1 to 5 stars, a format other than print or ebook, pages, words or a series number that aren't whole positive numbers, a speed outside 0.5x to 4x, a start date or an earlier read in the future, or a finish date after today (which drops the book out of the Year view) is set back to "none" and counted, while the book itself is kept. A medal store with junk in it (a level that isn't a whole number, or an entry that isn't an object) no longer merges as junk levels. The note after a restore says both counts: "Restored from your backup (2 damaged entries skipped, 1 value corrected)". Backups written by this version restore with no corrections.
+- Screen readers: the "where the hours are from" menus (first-run setup and Hours from the past) and the listening note box in the + sheet had no name, only a placeholder or nothing. They now read "Where the hours are from" and "Note". Found by a headless scan of every button, link, input, select, image and dialog on the page; nothing else was missing.
+
+Checks
+- `node tests/all.js` runs every test file and adds up the counts. Files: `tests/reminders.test.js` (94 reminder checks in 6 timezones), `tests/backup.test.js` (80 checks of the BACKUP-CLEAN block, Node only), `tests/a11y.test.js` (20 checks in headless Chromium: names, unique ids, named dialogs, inert closed sheets, Escape and Tab in a question over a sheet, no page errors; this is the Dec 6 pop-up smoke check brought into the repo). The a11y file needs Playwright: it looks in `node_modules`, then `PLAYWRIGHT_DIR`, then sibling projects, and says SKIP when there is none.
+- Before this change: 94 x 6 reminder checks and no checks on restore or names; the a11y file fails 4 checks on 0.20.2.
+
+Not changed: nothing under `functions/api/audible` or any Audible import code, the beta end date (still Nov 13, 2026), the service worker.
+
 ## 0.20.2 (Dec 6, 2026) - preview branch `earmark-0.20.1-preview`
 
 Keyboard and screen-reader fixes for pop-ups. No change to data, sync or how anything counts.
