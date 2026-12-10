@@ -3793,27 +3793,57 @@ html.locked .toast.show{transform:translate(-50%,0)}
       d.classList.add("open"); $("#rCancel").focus();
     });
   }
-  /* a backup's contents, checked before anything is restored: real dates and numbers only, and no timer left running */
+  /* BACKUP-CLEAN:START
+     A backup's contents, checked before anything is restored: real dates and numbers only, no timer left running,
+     and every book field 0.20.0 added (rating, format, pages, speed, earlier reads, the day it was started) in the
+     shape the app writes. A value that isn't is set back to "none" and counted in `fixed`; a book or session that
+     can't be read at all is left out and counted in `dropped`. Imports go through here too. Plain functions over
+     parseDay, dayKey, uid and isDayKey, so tests/backup.test.js runs this block in Node. */
   const isDay=d=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(parseDay(d));
   const isTime=t=>typeof t==="string"&&!isNaN(Date.parse(t));
   const num=(v,min=0)=>typeof v==="number"&&isFinite(v)&&v>=min;
-  function cleanBackup(st){
+  const posInt=v=>Number.isInteger(v)&&v>0;
+  const BOOK_FORMATS=["print","ebook"];   // audio is stored as no format
+  function cleanBackup(st,today=dayKey(new Date())){
     if(!st||!Array.isArray(st.books)) return null;
-    let dropped=0;
+    let dropped=0, fixed=0;
+    const fix=(ok,v,fallback)=>{ if(ok) return v; fixed++; return fallback; };
     const books=st.books.filter(b=>{ const ok=b&&typeof b.t==="string"&&b.t.trim()&&(b.h==null||num(b.h))&&(b.finished==null||isDay(b.finished))&&(!b.status||["done","listening","want"].includes(b.status)); if(!ok) dropped++; return ok; })
-      .map(b=>Object.assign({},b,{id:b.id?String(b.id):uid()}));
+      .map(b=>{
+        const o=Object.assign({},b,{id:b.id?String(b.id):uid()});
+        if(o.finished!=null&&o.finished>today){ o.finished=null; fixed++; }   // a finish date after today drops the book out of the Year view
+        if("rating" in o&&o.rating!=null) o.rating=fix(Number.isInteger(o.rating)&&o.rating>=1&&o.rating<=5,o.rating,null);
+        if("fmt" in o&&o.fmt!=null) o.fmt=fix(BOOK_FORMATS.includes(o.fmt),o.fmt,null);
+        if("pages" in o&&o.pages!=null) o.pages=fix(posInt(o.pages),o.pages,null);
+        if("words" in o&&o.words!=null) o.words=fix(posInt(o.words),o.words,null);
+        if("num" in o&&o.num!=null) o.num=fix(posInt(o.num),o.num,null);
+        if("speed" in o&&o.speed!=null) o.speed=fix(num(o.speed,.5)&&o.speed<=4,o.speed,null);
+        if("started" in o&&o.started!=null) o.started=fix(isDay(o.started)&&o.started<=today,o.started,null);
+        if("reads" in o){
+          const R=Array.isArray(o.reads)?o.reads:(fixed++,[]);
+          const keep=R.filter(r=>r&&typeof r==="object"&&(r.d==null||(isDay(r.d)&&r.d<=today))&&(r.m==null||num(r.m)));
+          fixed+=R.length-keep.length;
+          if(keep.length) o.reads=keep.map(r=>({d:r.d==null?null:r.d,m:r.m==null?0:r.m})); else delete o.reads;
+        }
+        return o;
+      });
     const sessions=(Array.isArray(st.sessions)?st.sessions:[]).filter(x=>{ const ok=x&&isDay(x.d)&&num(x.m,1)&&x.m<=24*60; if(!ok) dropped++; return ok; })
       .map(x=>Object.assign({},x,{id:x.id?String(x.id):uid(),at:isTime(x.at)?x.at:parseDay(x.d).toISOString()}));
     const past=(Array.isArray(st.past)?st.past:[]).filter(x=>{ const ok=x&&num(x.h)&&x.h>0; if(!ok) dropped++; return ok; });
     const out=Object.assign({},st,{books,sessions,past,timer:null,timerUnlogged:null,
       total:num(st.total)?st.total:0,createdAt:isTime(st.createdAt)?st.createdAt:new Date().toISOString(),firstUseAt:isTime(st.firstUseAt)?st.firstUseAt:undefined,
-      settings:st.settings&&typeof st.settings==="object"?st.settings:{},user:st.user&&typeof st.user==="object"?st.user:{name:""}});
+      settings:st.settings&&typeof st.settings==="object"&&!Array.isArray(st.settings)?st.settings:{},user:st.user&&typeof st.user==="object"&&!Array.isArray(st.user)?st.user:{name:""}});
     if(!num(st.totalBase)) delete out.totalBase;
     if(out.legacy&&!Array.isArray(out.legacy.days)) delete out.legacy;
     const rd={}; if(st.readDays&&typeof st.readDays==="object"&&!Array.isArray(st.readDays)) Object.entries(st.readDays).forEach(([d,on])=>{ if(isDay(d)&&typeof on==="boolean") rd[d]=on; });
     out.readDays=rd;
-    return {st:out,dropped};
+    // medals: {id: {lv: whole number, at: [ISO time per level]}}; anything else would make mergeMedalStores write junk levels
+    const md={}; if(st.medals&&typeof st.medals==="object"&&!Array.isArray(st.medals)) Object.entries(st.medals).forEach(([id,r])=>{
+      if(r&&typeof r==="object"&&Number.isInteger(r.lv)&&r.lv>=0) md[id]={lv:r.lv,at:(Array.isArray(r.at)?r.at:[]).map(t=>isTime(t)?t:null)}; else if(r!=null) fixed++; });
+    out.medals=md;
+    return {st:out,dropped,fixed};
   }
+  /* BACKUP-CLEAN:END */
   /* adopt (first sync with the account): a matched book takes the incoming version and id, keeping fields only the
      book here had, and the sessions here move onto it. Otherwise (a backup Merge) the book here stays as it is. */
   function mergeBackup(st,{adopt=false}={}){
@@ -3854,7 +3884,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
       await ask({title:"This backup is from a newer Earmark",msg:"Refresh the app to get the latest version, then restore again.",single:true}); return; }
     const checked=cleanBackup(backupState(o));
     if(!checked){ await ask({title:"This backup looks damaged",msg:"Its list of books couldn't be read, so nothing was changed. Try another backup file.",single:true}); return; }
-    const st=checked.st, how=await chooseRestore(st,o), skipped=checked.dropped?` (${plural(checked.dropped,"damaged entry","damaged entries")} skipped)`:"";
+    const st=checked.st, how=await chooseRestore(st,o), skipped=cleanNote(checked);
     if(how==="replace"){
       if(!await ask({title:"Replace everything?",msg:SYNC.email?"Everything on this device and in your account is swapped for the backup, on every device. Anything you haven't backed up will be lost. Medal levels you've already earned are kept.":"Everything on this device is swapped for the backup. Anything you haven't backed up will be lost. Medal levels you've already earned are kept.",ok:"Replace",danger:true})) return;
       const next=Object.assign(fresh(),st,{onboarded:true,medals:mergeMedalStores(ST.medals,st.medals),createdAt:earliest(ST.createdAt,st.createdAt),firstUseAt:earliest(ST.firstUseAt,st.firstUseAt,st.createdAt),welcomeSeen:true,lastBackup:o.exportedAt||ST.lastBackup});
@@ -3863,6 +3893,8 @@ html.locked .toast.show{transform:translate(-50%,0)}
       SY.leaving=true; location.reload();
     } else if(how==="merge") mergeAndReload(st,{skipped});
   };
+  // " (2 damaged entries skipped, 1 value corrected)" after a restore; "" when the backup was clean
+  const cleanNote=c=>{ const bits=[c.dropped&&`${plural(c.dropped,"damaged entry","damaged entries")} skipped`,c.fixed&&`${plural(c.fixed,"value","values")} corrected`].filter(Boolean); return bits.length?` (${bits.join(", ")})`:""; };
   // a backup Merge (or an import): adds what isn't here, says what was added, and reloads to recalculate totals, streaks and medals
   function mergeAndReload(st,{skipped="",empty="Everything in that backup is already here",prefix="Merged",changed=""}={}){
     const a=mergeBackup(st);
