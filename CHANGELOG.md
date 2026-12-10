@@ -8,6 +8,7 @@ Rebased onto main after the Mac mini merged the Audible ingest (bba3eb5, Dec 9).
 
 Checks
 - `node tests/all.js` now runs `tests/audible-ingest.test.mjs` too (the 40 checks the Audible ingest came with), so the suite is 717 checks, and the GitHub Actions workflow runs on Node 22 (the ingest test uses `node:sqlite`, which Node 20 doesn't have). The ingest test ends with the same "PASS  N passed, M failed" line as the others so the runner can count it.
+- `tests/audible-ingest.test.mjs`: 6 new checks that the Audible ingest is inert until Orion creates the service token. With neither `AUDIBLE_SYNC_CLIENT_ID` nor `AUDIBLE_SYNC_EMAIL` set (production today) the job's own token is refused (401), a signed-in person at `/api/audible/ingest` is refused (403), the service token can't reach `/api/sync`, a person's sync works exactly as before, nothing is written, and the endpoint answers POST only. Also looked at and left alone: the app keeps the `aud` and `asin` fields the ingest writes on a book through sync (`writeLocal` copies every field) and through a restore (`cleanBackup` does too), so a device never strips them and the next night's run has nothing to redo.
 
 ## 0.20.4 (Dec 10, 2026) - branch `claude/overnight-dec9` (overnight build, not merged)
 

@@ -4,7 +4,8 @@
 import { DatabaseSync } from "node:sqlite";
 import { generateKeyPairSync, createSign } from "node:crypto";
 import { onRequest } from "../functions/api/_middleware.js";
-import { onRequestPost as ingest } from "../functions/api/audible/ingest.js";
+import * as ingestModule from "../functions/api/audible/ingest.js";
+const ingest = ingestModule.onRequestPost;
 import { onRequestPost as sync } from "../functions/api/sync.js";
 
 let pass = 0, fail = 0;
@@ -87,6 +88,20 @@ eq([r.status, r.body.reason], [401, "wrong-audience"], "a token for another appl
 r = await call("/api/audible/ingest", SERVICE().slice(0, -4) + "AAAA", { books: [] });
 eq(r.status, 401, "a token with a bad signature is refused");
 eq(seq(), seq0, "none of the refused calls wrote anything");
+
+/* ---- inert until the token exists: production today has neither AUDIBLE setting ---- */
+const BARE = { DB: db, ACCESS_TEAM_DOMAIN: ENV.ACCESS_TEAM_DOMAIN, ACCESS_AUD: AUD };   // no AUDIBLE_SYNC_CLIENT_ID, no AUDIBLE_SYNC_EMAIL
+const quiet = await books();
+r = await call("/api/audible/ingest", SERVICE(), { dryRun: false, addNew: true, books: [A("B0MADEUP01", "The Lantern Road", "Ada Quill", { percent: 99 })] }, BARE);
+eq([r.status, r.body.reason], [401, "service-not-allowed"], "no settings on the server: the job's own token is refused");
+r = await call("/api/audible/ingest", PERSON(), { dryRun: false, books: [A("B0MADEUP01", "The Lantern Road", "Ada Quill", { percent: 99 })] }, BARE);
+eq(r.status, 403, "no settings on the server: a signed-in person at the endpoint is refused too");
+r = await call("/api/sync", SERVICE(), { since: 0, changes: [] }, BARE);
+eq([r.status, r.body.reason], [401, "service-not-allowed"], "no settings on the server: the service token can't reach sync either");
+r = await call("/api/sync", PERSON(), { since: 0, changes: [] }, BARE);
+eq([r.status, r.body.records.length], [200, 6], "no settings on the server: a person's sync works as it did before the ingest existed");
+eq([await books(), seq()], [quiet, seq0], "and none of that wrote anything or moved the change number");
+eq(Object.keys(ingestModule).sort(), ["onRequestPost"], "the endpoint answers POST only: nothing else to reach (GET falls through to the site's 404)");
 
 /* ---- bad requests ---- */
 r = await call("/api/audible/ingest", SERVICE(), { nothing: 1 });
