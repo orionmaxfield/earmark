@@ -1,6 +1,6 @@
 /* The Audible ingest endpoint (functions/api/audible/ingest.js) and the service-token rule in _middleware.js.
    Runs the real functions against a throwaway in-memory SQLite database with made-up books and a made-up
-   Access signing key. Nothing leaves this machine.   node tests/audible-ingest.test.mjs   (Node 22.5 or later) */
+   Access signing key. Nothing leaves this machine.   node tests/audible-ingest.test.mjs   (Node 22.13 or later; node tests/all.js runs it too) */
 import { DatabaseSync } from "node:sqlite";
 import { generateKeyPairSync, createSign } from "node:crypto";
 import { onRequest } from "../functions/api/_middleware.js";
@@ -173,5 +173,5 @@ const other = await books("other@example.com");
 eq([Object.keys(other), other.o1.aud, seq("other@example.com")], [["o1"], undefined, 1], "another account with the same book is never touched");
 eq(db.raw.prepare("SELECT COUNT(*) n FROM records WHERE kind = 'session' AND email = ?").get(ME).n, 1, "listening sessions are never created or changed");
 
-console.log(fail ? `${fail} FAILED, ${pass} passed` : `All ${pass} Audible ingest checks pass`);
+console.log(`${fail ? "FAIL" : "PASS"}  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

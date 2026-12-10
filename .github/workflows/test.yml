@@ -1,4 +1,5 @@
-# Runs every tests/*.test.js on every push and pull request. Reminders and backup are plain Node.
+# Runs every tests/*.test.js and tests/*.test.mjs on every push and pull request. Reminders and backup are plain Node;
+# the Audible ingest file uses node:sqlite, so Node 22.13 or later is needed.
 # The a11y check needs Playwright with Chromium: it is installed into a scratch folder outside the
 # checkout and pointed to with PLAYWRIGHT_DIR (without it the check prints SKIP). Chromium is about 150 MB per run.
 name: Tests
@@ -9,13 +10,13 @@ on:
 
 jobs:
   test:
-    name: Reminders, backup and a11y checks
+    name: Reminders, backup, Audible ingest and a11y checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Install Playwright and Chromium
         run: |
           mkdir -p "$RUNNER_TEMP/playwright" && cd "$RUNNER_TEMP/playwright"

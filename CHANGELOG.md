@@ -2,6 +2,13 @@
 
 Newest first. The version is shown in Settings > About.
 
+## 0.20.5 (Dec 10, 2026) - branch `claude/earmark-dec10` (maintenance round, not merged)
+
+Rebased onto main after the Mac mini merged the Audible ingest (bba3eb5, Dec 9). Small checks and polish; no change to sync, the database, settings or how anything counts.
+
+Checks
+- `node tests/all.js` now runs `tests/audible-ingest.test.mjs` too (the 40 checks the Audible ingest came with), so the suite is 717 checks, and the GitHub Actions workflow runs on Node 22 (the ingest test uses `node:sqlite`, which Node 20 doesn't have). The ingest test ends with the same "PASS  N passed, M failed" line as the others so the runner can count it.
+
 ## 0.20.4 (Dec 10, 2026) - branch `claude/overnight-dec9` (overnight build, not merged)
 
 A restore keeps every day inside 24 hours, and the Nov 18 screenshot walk is back in working order. No change to sync, the database, settings or how anything counts.
