@@ -995,7 +995,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
       <p class="lead">If you have hours from Audible, Libby, or anywhere else, add them so your rank starts where you are. No date is attached and they never count toward streaks.</p>
       <div class="qs"><b>Quick start from Audible</b><ol class="qsteps"><li>Open the <b>Audible</b> app on your phone.</li><li>Tap <b>Profile</b>, then <b>Stats</b>.</li><li>Your listening time is at the top. If you can pick a period, choose <b>All time</b>.</li></ol><div class="field"><label><input id="obQsH" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Hours"><span>hours</span></label><label><input id="obQsM" type="number" inputmode="numeric" min="0" max="59" placeholder="0" aria-label="Minutes"><span>min</span></label></div><p class="note">Type it in as it's shown. If you import your Audible history later, Earmark offers to swap this total for it, so nothing counts twice.</p></div>
       <div class="lbl qsor">Or hours from somewhere else</div>
-      <div class="field"><select id="obSrc"><option>Audible</option><option>Libby</option><option>Libro.fm</option><option>Spotify</option><option>Other</option></select><label><input id="obPast" type="number" inputmode="decimal" min="0" placeholder="0" aria-label="Hours"><span>hours</span></label></div>
+      <div class="field"><select id="obSrc" aria-label="Where the hours are from"><option>Audible</option><option>Libby</option><option>Libro.fm</option><option>Spotify</option><option>Other</option></select><label><input id="obPast" type="number" inputmode="decimal" min="0" placeholder="0" aria-label="Hours"><span>hours</span></label></div>
       <button class="cta" id="obNext1">Continue</button>
       <button class="ghost" id="obSkip1">Skip for now</button>
     </section>
@@ -1378,7 +1378,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
       <button class="opt" id="bkFiles"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3"/></svg></span><span><b>Goodreads, StoryGraph or Libby</b><small>The file one of these apps exports.</small></span></button>
       <button class="linkbtn bkmore" id="bkMore" type="button">More ways to import</button>
     </div>
-    <div class="form" id="f-live"><h2 style="margin:0">Today's listening</h2><div class="timerbox" id="timerBox"></div><div class="field"><label><input type="number" inputmode="numeric" min="0" placeholder="0"><span>hours</span></label><label><input type="number" inputmode="numeric" min="0" max="59" placeholder="0"><span>min</span></label></div><div class="field" id="logBookRow" hidden><select id="logBook" aria-label="Book this time goes toward"></select></div><div class="field"><input id="noteIn" placeholder="Note, e.g. Scythe, chapters 18–20"></div><button class="cta" data-done="live" id="logBtn">Log time</button><button class="ghost" data-back>Back</button></div>
+    <div class="form" id="f-live"><h2 style="margin:0">Today's listening</h2><div class="timerbox" id="timerBox"></div><div class="field"><label><input type="number" inputmode="numeric" min="0" placeholder="0"><span>hours</span></label><label><input type="number" inputmode="numeric" min="0" max="59" placeholder="0"><span>min</span></label></div><div class="field" id="logBookRow" hidden><select id="logBook" aria-label="Book this time goes toward"></select></div><div class="field"><input id="noteIn" aria-label="Note" placeholder="Note, e.g. Scythe, chapters 18–20"></div><button class="cta" data-done="live" id="logBtn">Log time</button><button class="ghost" data-back>Back</button></div>
     <div class="form" id="f-book"><h2 style="margin:0">Finished a book</h2>
       <div class="bsearch" id="sheetSearch"></div>
       <div class="manual" id="sheetManual" hidden>
@@ -1422,7 +1422,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
       </div>
       <button class="ghost" data-back>Back</button></div>
     <div class="form" id="f-quick"><h2 style="margin:0">Quick start from Audible</h2><ol class="qsteps"><li>Open the <b>Audible</b> app on your phone.</li><li>Tap <b>Profile</b>, then <b>Stats</b>.</li><li>Your listening time is at the top. If you can pick a period, choose <b>All time</b>.</li></ol><div class="field"><label><input id="qsH" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Hours"><span>hours</span></label><label><input id="qsM" type="number" inputmode="numeric" min="0" max="59" placeholder="0" aria-label="Minutes"><span>min</span></label></div><p class="note">Added to your lifetime total and rank, never to streaks. If you import your Audible history later, Earmark offers to swap this total for it, so nothing counts twice.</p><button class="cta" data-done="quick" id="qsBtn">Add my Audible total</button><button class="ghost" data-back>Back</button></div>
-    <div class="form" id="f-past"><h2 style="margin:0">Hours from the past</h2><div class="field"><select id="pastSrc"><option>Audible</option><option>Libby</option><option>Libro.fm</option><option>Spotify</option><option>Other</option></select><label><input id="pastH" type="number" inputmode="decimal" min="0" placeholder="0"><span>hours</span></label></div><p class="note">No date attached. Adds to your lifetime total and rank, never to streaks.</p><button class="cta" data-done="past" id="pastBtn">Add hours</button><button class="ghost" data-back>Back</button></div>
+    <div class="form" id="f-past"><h2 style="margin:0">Hours from the past</h2><div class="field"><select id="pastSrc" aria-label="Where the hours are from"><option>Audible</option><option>Libby</option><option>Libro.fm</option><option>Spotify</option><option>Other</option></select><label><input id="pastH" type="number" inputmode="decimal" min="0" placeholder="0"><span>hours</span></label></div><p class="note">No date attached. Adds to your lifetime total and rank, never to streaks.</p><button class="cta" data-done="past" id="pastBtn">Add hours</button><button class="ghost" data-back>Back</button></div>
   </div>
 </div>
 
@@ -1573,7 +1573,7 @@ html.locked .toast.show{transform:translate(-50%,0)}
   };
   /* ---- state: everything the app shows comes from here. A new account starts at zero. ---- */
   const KEY="earmark.state.v1";
-  const APP_VERSION="0.20.2";   // shown in Settings > About with a Beta tag
+  const APP_VERSION="0.20.3";   // shown in Settings > About with a Beta tag
   /* ---- beta settings: fill these in ---- */
   const FEEDBACK_URL="https://docs.google.com/forms/d/e/1FAIpQLSd0juSwRwq8oNXawAh7rJ79hCi84N0al5oX6bwg_KqX-gkqEw/viewform";   // "Send feedback"
   const FINAL_SURVEY_URL="https://docs.google.com/forms/d/e/1FAIpQLSfLebyfyRnXDIu-X4ERDeldCd_olUcJBbSbxtkAN0O6HENCbA/viewform";   // Settings > Help > Final thoughts survey
