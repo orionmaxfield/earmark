@@ -1,6 +1,9 @@
 {
   "name": "Earmark — Listen up",
   "short_name": "Earmark",
+  "id": "./",
+  "lang": "en",
+  "dir": "ltr",
   "description": "Track your audiobook listening, earn medals, and fill your shelf.",
   "start_url": "./",
   "scope": "./",
