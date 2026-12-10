@@ -70,6 +70,22 @@ eq(one({ started: "2026-12-09" }).st.books[0].started, "2026-12-09", "started to
 { const r = clean({ books: [], past: [{ h: 100 }, { h: 0 }, { h: -5 }, { h: "100" }, null], sessions: "none" });
   eq(r.st.past.map(x => x.h), [100], "past hours must be a positive number"); eq(r.dropped, 4, "the rest are dropped"); eq(r.st.sessions, [], "sessions that aren't a list are an empty list"); }
 
+/* a day holds 24 hours (0.18.2/0.18.3 rule): a day's sessions can't add up past it; the latest keeps what fits */
+const S = (d, m, hh, id) => ({ id, d, m, at: `${d}T${hh}:00:00.000Z` });
+{ const r = clean({ books: [], sessions: [S("2026-12-01", 1440, "08", "a")] }); eq([r.st.sessions.map(x => x.m), r.fixed, r.dropped], [[1440], 0, 0], "exactly 24 hours in one session stays"); }
+{ const r = clean({ books: [], sessions: [S("2026-12-01", 600, "08", "a"), S("2026-12-01", 840, "20", "b")] }); eq([r.st.sessions.map(x => x.m), r.fixed], [[600, 840], 0], "two sessions adding up to exactly 24 hours stay"); }
+{ const r = clean({ books: [], sessions: [S("2026-12-01", 1000, "08", "a"), S("2026-12-01", 441, "20", "b")] });
+  eq(r.st.sessions.map(x => [x.id, x.m]), [["a", 1000], ["b", 440]], "24 hours and a minute: the later session is trimmed to what fits"); eq([r.fixed, r.dropped], [1, 0], "one value corrected, nothing dropped"); }
+{ const r = clean({ books: [], sessions: [S("2026-12-01", 441, "20", "b"), S("2026-12-01", 1000, "08", "a")] });
+  eq(r.st.sessions.map(x => [x.id, x.m]), [["b", 440], ["a", 1000]], "the latest by time is trimmed, whatever its place in the list, and the list keeps its order"); eq(r.fixed, 1, "one correction"); }
+{ const r = clean({ books: [], sessions: [S("2026-12-01", 1440, "08", "a"), S("2026-12-01", 1, "23", "b")] });
+  eq(r.st.sessions.map(x => x.id), ["a"], "a day already full: the later session has no room and goes"); eq([r.fixed, r.dropped], [1, 0], "that counts as a correction, not a damaged entry"); }
+{ const r = clean({ books: [], sessions: [S("2026-12-01", 1440, "08", "a"), S("2026-12-02", 1440, "08", "b")] }); eq([r.st.sessions.map(x => x.m), r.fixed], [[1440, 1440], 0], "two days are independent: 24 hours on each stays"); }
+{ const r = clean({ books: [], sessions: [S("2026-12-01", 1440, "08", "a"), S("2026-12-02", 1440, "08", "b"), S("2026-12-02", 30, "22", "c"), S("2026-12-01", 30, "22", "d")] });
+  eq(r.st.sessions.map(x => x.id), ["a", "b"], "a minute over on each of two days: each day trims its own latest"); eq(r.fixed, 2, "two corrections"); }
+{ const r = clean({ books: [], sessions: [{ id: "a", d: "2026-12-01", m: 1440 }, { id: "b", d: "2026-12-01", m: 10 }] });
+  eq(r.st.sessions.map(x => x.id), ["a"], "sessions with no time of day keep their order in the list (midnight, then the list order)"); eq(r.fixed, 1, "one correction"); }
+
 /* the rest of the state */
 { const r = clean({ books: [], timer: { start: 1 }, timerUnlogged: 40, total: "12", totalBase: "x", createdAt: "yesterday", settings: ["a"], user: "Sam", legacy: { days: "all" }, readDays: ["2026-12-01"] });
   const s = r.st; ok(s.timer === null && s.timerUnlogged === null, "no timer is left running");

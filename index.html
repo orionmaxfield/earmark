@@ -3797,7 +3797,8 @@ html.locked .toast.show{transform:translate(-50%,0)}
      A backup's contents, checked before anything is restored: real dates and numbers only, no timer left running,
      and every book field 0.20.0 added (rating, format, pages, speed, earlier reads, the day it was started) in the
      shape the app writes. A value that isn't is set back to "none" and counted in `fixed`; a book or session that
-     can't be read at all is left out and counted in `dropped`. Imports go through here too. Plain functions over
+     can't be read at all is left out and counted in `dropped`. A day's sessions can't add up past 24 hours: the
+     latest is trimmed to what fits, and counted in `fixed`. Imports go through here too. Plain functions over
      parseDay, dayKey, uid and isDayKey, so tests/backup.test.js runs this block in Node. */
   const isDay=d=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(parseDay(d));
   const isTime=t=>typeof t==="string"&&!isNaN(Date.parse(t));
@@ -3827,8 +3828,14 @@ html.locked .toast.show{transform:translate(-50%,0)}
         }
         return o;
       });
-    const sessions=(Array.isArray(st.sessions)?st.sessions:[]).filter(x=>{ const ok=x&&isDay(x.d)&&num(x.m,1)&&x.m<=24*60; if(!ok) dropped++; return ok; })
+    const timed=(Array.isArray(st.sessions)?st.sessions:[]).filter(x=>{ const ok=x&&isDay(x.d)&&num(x.m,1)&&x.m<=24*60; if(!ok) dropped++; return ok; })
       .map(x=>Object.assign({},x,{id:x.id?String(x.id):uid(),at:isTime(x.at)?x.at:parseDay(x.d).toISOString()}));
+    // a day holds 24 hours, the same rule logging follows (0.18.2 typed, 0.18.3 timer): on each day the sessions are taken in time
+    // order and each keeps what fits beside the ones before it, so the latest is trimmed, or left out when nothing fits, and
+    // each one touched counts as a value corrected
+    const dayM={};
+    timed.map((x,i)=>i).sort((a,b)=>Date.parse(timed[a].at)-Date.parse(timed[b].at)||a-b).forEach(i=>{ const x=timed[i], room=Math.max(0,1440-(dayM[x.d]||0)); if(x.m>room){ fixed++; x.m=room; } dayM[x.d]=(dayM[x.d]||0)+x.m; });
+    const sessions=timed.filter(x=>x.m>0);
     const past=(Array.isArray(st.past)?st.past:[]).filter(x=>{ const ok=x&&num(x.h)&&x.h>0; if(!ok) dropped++; return ok; });
     const out=Object.assign({},st,{books,sessions,past,timer:null,timerUnlogged:null,
       total:num(st.total)?st.total:0,createdAt:isTime(st.createdAt)?st.createdAt:new Date().toISOString(),firstUseAt:isTime(st.firstUseAt)?st.firstUseAt:undefined,
