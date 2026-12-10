@@ -15,7 +15,11 @@ Fixes
 
 Offline and installing
 - The web app manifest now carries `id` ("./", the same identity the app already had from its start URL, so nothing is reinstalled), `lang` and `dir`, matching the page. Chrome and Lighthouse flag a manifest without `id`.
-- `tests/pwa.test.js` (46 checks, plain Node): the manifest parses and has the fields above; every icon it names exists, is a PNG and is the size it says; the page's favicons and Apple touch icon exist; every file `sw.js` precaches exists; the home-screen mark `sw.js` looks for before caching a page is in `index.html` (without it the app would never be cached for offline); the page and worker use the same skip-waiting, check-update and update-available messages; `sw.js` and each inline script in `index.html` compile (a syntax error would blank the whole app). The suite is now 769 checks.
+- `tests/pwa.test.js` (46 checks, plain Node): the manifest parses and has the fields above; every icon it names exists, is a PNG and is the size it says; the page's favicons and Apple touch icon exist; every file `sw.js` precaches exists; the home-screen mark `sw.js` looks for before caching a page is in `index.html` (without it the app would never be cached for offline); the page and worker use the same skip-waiting, check-update and update-available messages; `sw.js` and each inline script in `index.html` compile (a syntax error would blank the whole app). The suite is now 770 checks.
+
+Not changed: the Audible ingest itself (`functions/api/audible/ingest.js` and the service-token rule in `_middleware.js` are as the Mac mini merged them), the beta end date (still Nov 13, 2026), the service worker, the database.
+
+Still for Orion: the Cloudflare Access service token (SITDOWN.md item 3) and the merge of this branch.
 
 ## 0.20.4 (Dec 10, 2026) - branch `claude/overnight-dec9` (overnight build, not merged)
 
