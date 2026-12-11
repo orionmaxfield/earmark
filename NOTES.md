@@ -16,9 +16,22 @@ still open.
   `SHELL` lists `icons/icon-maskable-512.png`, cache `v7`. `package.json` has `test` (logic) and
   `test:ui` (reads `$PLAYWRIGHT_DIR`). Open items 1 and 2 below are done.
 
+## Dec 10, 2026 (maintenance, branch `claude/goals-dec10`, cut from `claude/overnight-dec9`, not deployed)
+
+- **2.0.3**: keyboard-reachable file pickers, announced form errors, and an unreadable save is kept
+  under `goals.v1.unreadable` instead of being overwritten (README, "2.0.3"). Logic 37, UI 158 (was
+  148) at 390 and 320 wide. Cache `v8`. Each change is its own commit; none changes stored data.
+- Found while testing: Playwright is loaded by `require()` from `tests/ui.js`, so a relative path
+  argument (`../strive/node_modules/playwright`) is resolved from `tests/`, not from where the
+  command was typed. Use an absolute path, or `PLAYWRIGHT_DIR=$PWD/../strive/node_modules/playwright npm run test:ui`.
+
 ## Open items (ranked)
 
 1. ~~`manifest.webmanifest` "four areas" and the missing `icon-maskable-512.png` in `SHELL`~~ done in 2.0.2.
 2. ~~`package.json` with `"test"` and `"test:ui"` scripts~~ done in 2.0.2; `test:ui` reads `$PLAYWRIGHT_DIR`.
 3. Branch housekeeping: local `main` is still 1.0.0 while `goals` (the deploy branch) carries 2.0.0.
    Either fast-forward `main` to the deploy branch or drop it, so there is one obvious trunk.
+4. `goals.v1.unreadable` (2.0.3) is only cleared by restoring a backup. If it is ever worth more, a
+   Settings line could offer to download it as a file; a toast is enough for now.
+5. The UI walk-through needs Playwright from another folder (`../strive`); a `tests/package.json` of
+   its own would make the run self-contained at the price of a lockfile here.

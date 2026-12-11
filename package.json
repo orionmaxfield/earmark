@@ -1,6 +1,6 @@
 {
   "name": "goals",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "private": true,
   "description": "Personal goal tracker: static site, no build step. These scripts only run the checks.",
   "scripts": {

@@ -59,6 +59,16 @@ Two one-line fixes: the manifest description says eight areas (it said four), an
 `SHELL` list now includes `icons/icon-maskable-512.png`, which the manifest names. Service worker cache `v7`.
 `package.json` added with the two test scripts (below); the site itself is unchanged and still has no build step.
 
+## 2.0.3
+
+Maintenance, no new features. Choose photo and Restore a backup can be reached with Tab (the file
+input is in the page at 1px instead of hidden; the button-shaped label shows the focus ring). The two
+form errors (no title, wrong passcode) are `role=alert`, named by the field's `aria-describedby`, and
+the field is `aria-invalid` until something is typed. If the saved data in localStorage cannot be read,
+it is copied to `goals.v1.unreadable` before the fresh start is saved over it, a toast says so, and
+restoring a backup removes the copy (before, the first save quietly wrote over it). Service worker
+cache `v8`. Tests: logic 37, UI 158.
+
 ## Deploy
 
 Cloudflare Pages project `earmark`, branch `goals` of github.com/orionmaxfield/earmark (remote `pages`).
