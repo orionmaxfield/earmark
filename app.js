@@ -14,6 +14,7 @@
   function repeatChoice(g) { return g.repeat === "monthly" && g.monthRule ? "monthly:" + g.monthRule : g.repeat === "daily" && g.weekdays ? "daily:weekdays" : g.repeat || "none"; }
 
   var app = document.getElementById("app");
+  var unreadable = false; // set by load() when something was saved here but could not be read
   var state = load();
   var draft = null;        // prefill for the new-goal form (from an idea)
   var formPhoto = "";      // photo picked in the open form
@@ -42,10 +43,16 @@
 
   /* ---------- storage ---------- */
   function load() {
-    try {
-      var raw = localStorage.getItem(KEY);
-      if (raw) { var s = L.sanitizeState(JSON.parse(raw), L.ymd(new Date())); if (s) return s; }
-    } catch (e) { /* fall through to a fresh start */ }
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) { return L.newState(); }
+    if (raw) {
+      try { var s = L.sanitizeState(JSON.parse(raw), L.ymd(new Date())); if (s) return s; } catch (e) { /* not readable */ }
+      // Something is saved but cannot be read (a cut-off write, a hand edit). The first save of this
+      // visit would write a fresh start over it, so keep a copy first; it stays until a backup is
+      // restored or the copy is removed by hand.
+      try { if (!localStorage.getItem(KEY + ".unreadable")) localStorage.setItem(KEY + ".unreadable", raw); } catch (e) { /* no room: nothing more can be done */ }
+      unreadable = true;
+    }
     return L.newState();
   }
   function save() {
@@ -653,6 +660,7 @@
           var before = state; state = next;
           L.applySeeds(state, today()); // a backup from before a starter set gets that set
           if (!save()) { state = before; return; }
+          try { localStorage.removeItem(KEY + ".unreadable"); } catch (err) { /* fine */ }
           toast("Backup restored."); go("#/");
         });
       }).catch(function () { toast("That file is not a Goals backup."); });
@@ -730,6 +738,7 @@
   save(); // also keeps the fields 2.0.0 fills in for older goals (year, start date, type)
   render();
   if (seeded && !isLocked()) toast(plural(seeded, "new goal") + " added for 2027.");
+  if (unreadable && !isLocked()) toast("The goals saved on this phone could not be read, so this is a fresh start. A copy of the old data was kept. Restore a backup from Settings.");
   checkReminders();
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     navigator.serviceWorker.register("sw.js").catch(function () { /* the app works without it */ });

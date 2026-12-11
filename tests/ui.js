@@ -508,6 +508,23 @@ function ok(cond, name, extra) {
     await noSideScroll(n + " at 320"); await shot("320-15-" + n);
   }
 
+  /* 16. A phone whose saved data cannot be read keeps a copy instead of writing over it */
+  const ctx4 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const broken = '{"v":1,"goals":[{"id":"cut-off","title":"half writ';
+  await ctx4.addInitScript((b) => { if (!sessionStorage.getItem("t-broken")) { sessionStorage.setItem("t-broken", "1"); localStorage.setItem("goals.v1", b); } }, broken);
+  page = await ctx4.newPage(); watch(page);
+  await page.goto(base); await page.waitForSelector(".tiles");
+  ok((await text("#toast")).includes("could not be read") && (await text("#toast")).includes("A copy of the old data was kept"), "the first open says the saved data could not be read");
+  ok((await page.evaluate(() => localStorage.getItem("goals.v1.unreadable"))) === broken, "the unreadable data is kept under its own key");
+  s = await state();
+  ok(s && Array.isArray(s.goals) && s.goals.length === 20, "the app starts fresh with the starter goals", s && s.goals.length);
+  await page.reload(); await page.waitForSelector(".tiles"); await page.waitForTimeout(100);
+  ok(!(await text("#toast")).includes("could not be read") && (await page.evaluate(() => localStorage.getItem("goals.v1.unreadable"))) === broken, "the next open is quiet and the copy is still there");
+  await page.goto(base + "#/settings");
+  await page.setInputFiles("#import-file", backupPath);
+  await page.waitForSelector("#dialog .sheet"); await page.click("#dialog [data-yes]"); await page.waitForSelector(".tiles");
+  ok((await page.evaluate(() => localStorage.getItem("goals.v1.unreadable"))) === null && (await state()).goals.length === 3, "restoring a backup clears the kept copy");
+
   ok(errors.length === 0, "no page errors, console errors or browser dialogs", errors.join(" | "));
   await browser.close(); server.close();
   [photoPath, backupPath, junk, icsPath].forEach((f) => { try { fs.unlinkSync(f); } catch (e) { /* fine */ } });
