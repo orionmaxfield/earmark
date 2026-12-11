@@ -69,6 +69,9 @@ function ok(cond, name, extra) {
   ok((await text("h1")) === "New goal", "form opens");
   await page.click('button[type=submit]');
   ok(await page.locator("#f-err").isVisible(), "title is required");
+  ok((await page.getAttribute("#f-err", "role")) === "alert" && (await page.getAttribute("#f-title", "aria-describedby")) === "f-err" && (await page.getAttribute("#f-title", "aria-invalid")) === "true", "the title error is announced and tied to the box");
+  await page.fill("#f-title", "x");
+  ok((await page.getAttribute("#f-title", "aria-invalid")) === null && await page.locator("#f-err").isHidden(), "typing clears the error mark");
   await page.focus("#f-details"); await page.keyboard.press("Tab");
   ok(await page.evaluate(() => document.activeElement.id === "f-file"), "Tab reaches Choose photo", await page.evaluate(() => document.activeElement.id || document.activeElement.tagName));
   const evil = '<img src=x onerror="window.__xss=1"> Morning run';
@@ -255,6 +258,7 @@ function ok(cond, name, extra) {
   await page.fill(".lock input", "1111"); await page.click(".lock button");
   await page.waitForSelector("#lock-err:not([hidden])");
   ok((await page.locator(".tile").count()) === 0, "wrong passcode stays locked");
+  ok((await page.getAttribute("#lock-err", "role")) === "alert" && (await page.getAttribute(".lock input", "aria-invalid")) === "true" && await page.evaluate(() => document.activeElement.name === "code"), "the wrong-passcode line is announced and the box is marked");
   await page.fill(".lock input", "2468"); await page.click(".lock button");
   await page.waitForSelector(".tiles");
   ok(true, "right passcode unlocks");

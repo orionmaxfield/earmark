@@ -114,6 +114,11 @@
     });
   }
 
+  // Show a field's error line (role=alert, so a screen reader says it), mark the field and put the keyboard in it.
+  function showErr(id, field) {
+    document.getElementById(id).hidden = false;
+    if (field) { field.setAttribute("aria-invalid", "true"); field.focus(); }
+  }
   function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
 
   /* ---------- pieces ---------- */
@@ -251,7 +256,7 @@
     var area = v.area || presetArea || "spiritual";
     var h = backLink(isEdit ? "#/goal/" + g.id : (presetArea ? "#/area/" + presetArea : "#/"), "Cancel") +
       "<h1>" + (isEdit ? "Edit goal" : "New goal") + '</h1><form data-form="goal" data-id="' + esc(isEdit ? g.id : "") + '" novalidate>' +
-      '<label for="f-title">Title</label><input id="f-title" type="text" name="title" maxlength="200" required autocomplete="off" placeholder="What do you want to do?" value="' + esc(v.title || "") + '"><div class="err" id="f-err" hidden>Give the goal a title.</div>' +
+      '<label for="f-title">Title</label><input id="f-title" type="text" name="title" maxlength="200" required autocomplete="off" aria-describedby="f-err" placeholder="What do you want to do?" value="' + esc(v.title || "") + '"><div class="err" id="f-err" role="alert" hidden>Give the goal a title.</div>' +
       '<div class="label" id="f-area">Area of growth</div><div class="areas" role="radiogroup" aria-labelledby="f-area">' +
       L.AREAS.map(function (a) {
         return '<label style="--c:var(--' + a + ')"><input type="radio" name="area" value="' + a + '"' + (a === area ? " checked" : "") + '><span><i class="dot"></i>' + AREA_NAMES[a] + "</span></label>";
@@ -420,8 +425,8 @@
 
   function lockScreen() {
     return '<form class="lock" data-form="unlock"><h1>Goals</h1><p class="muted">Enter your passcode</p>' +
-      '<input type="password" name="code" inputmode="numeric" autocomplete="current-password" aria-label="Passcode" autofocus>' +
-      '<div class="err" id="lock-err" hidden>That passcode is not right.</div><button type="submit" class="btn primary">Unlock</button></form>';
+      '<input type="password" name="code" inputmode="numeric" autocomplete="current-password" aria-label="Passcode" aria-describedby="lock-err" autofocus>' +
+      '<div class="err" id="lock-err" role="alert" hidden>That passcode is not right.</div><button type="submit" class="btn primary">Unlock</button></form>';
   }
 
   /* ---------- router ---------- */
@@ -578,7 +583,7 @@
     }
     else if (kind === "goal") {
       var title = f.elements.title.value.trim();
-      if (!title) { document.getElementById("f-err").hidden = false; f.elements.title.focus(); return; }
+      if (!title) { showErr("f-err", f.elements.title); return; }
       var id = f.getAttribute("data-id"), old = id ? L.findGoal(state, id) : null;
       var steps = Array.prototype.map.call(f.querySelectorAll('input[name="step"]'), function (inp) {
         var prev = old && old.steps.filter(function (s) { return s.id === inp.getAttribute("data-id"); })[0];
@@ -590,7 +595,7 @@
         year: /^\d{4}$/.test(f.elements.year.value.trim()) ? +f.elements.year.value.trim() : (old ? old.year : undefined), kind: f.elements.kind.value,
         target: f.elements.target.value, stretch: f.elements.stretch.value, start: f.elements.start.value, unit: f.elements.unit.value, details: f.elements.details.value, photo: formPhoto };
       var saved = old ? L.updateGoal(state, id, fields, t) : L.addGoal(state, fields, t);
-      if (!saved) { document.getElementById("f-err").hidden = false; return; }
+      if (!saved) { showErr("f-err", f.elements.title); return; }
       if (!save()) { // most likely the photo did not fit: keep the goal, drop the photo
         saved.photo = ""; if (!save()) return;
         toast("Saved without the photo. This phone's storage for the app is full.");
@@ -615,13 +620,14 @@
       if (!rec) { localStorage.removeItem(LOCK_KEY); render(); return; }
       hashCode(f.elements.code.value, rec.salt).then(function (h) {
         if (h.hash === rec.hash) { sessionStorage.setItem(UNLOCK_KEY, "1"); render(); }
-        else { document.getElementById("lock-err").hidden = false; f.elements.code.value = ""; f.elements.code.focus(); }
+        else { f.elements.code.value = ""; showErr("lock-err", f.elements.code); }
       });
     }
   });
 
   app.addEventListener("input", function (e) {
-    if (e.target.id === "f-title" && e.target.value.trim()) document.getElementById("f-err").hidden = true;
+    if (e.target.id === "f-title" && e.target.value.trim()) { document.getElementById("f-err").hidden = true; e.target.removeAttribute("aria-invalid"); }
+    if (e.target.name === "code" && e.target.value) { var le = document.getElementById("lock-err"); if (le) le.hidden = true; e.target.removeAttribute("aria-invalid"); }
   });
 
   app.addEventListener("change", function (e) {
