@@ -119,6 +119,12 @@ body.locked #tabbar, body.noform #tabbar { display: none; }
 #toast { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 92px); max-width: 528px; margin: 0 auto; background: #f2f4f8; color: #0f1115; padding: 12px 14px; border-radius: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; z-index: 20; box-shadow: 0 8px 30px rgba(0, 0, 0, .5); }
 #toast[hidden], #dialog[hidden] { display: none; }
 .btn[hidden] { display: none; }
+/* A file picker styled as a button: the real <input> stays in the page (1px, see-through) so Tab reaches it
+   and Enter or Space opens the chooser; the button-shaped label shows the focus ring for it. */
+.file-btn { position: relative; margin: 0; color: var(--text); }
+.file-in { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.file-btn:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
+.file-btn:focus-within .file-in { outline: none; }
 #toast button { background: none; border: 0; font-weight: 700; color: #0f1115; text-decoration: underline; min-height: 32px; }
 #dialog { position: fixed; inset: 0; background: rgba(0, 0, 0, .6); display: grid; place-items: end center; padding: 16px; z-index: 30; }
 #dialog .sheet { width: 100%; max-width: 528px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px; margin-bottom: env(safe-area-inset-bottom); }

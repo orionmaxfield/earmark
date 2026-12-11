@@ -269,7 +269,7 @@
       '<div><label for="f-unit">Unit (lbs, %, $)</label><input id="f-unit" type="text" name="unit" maxlength="12" autocomplete="off" value="' + esc(v.unit || "") + '"></div></div>' +
       '<label for="f-details">Details</label><textarea id="f-details" name="details" maxlength="5000" placeholder="Why it matters, notes, anything.">' + esc(v.details || "") + "</textarea>" +
       '<div class="label">Photo</div><div class="photo-pick"><span id="f-photo">' + (formPhoto ? '<img src="' + formPhoto + '" alt="Chosen photo">' : "") + "</span>" +
-      '<label class="btn sm" style="margin:0;color:var(--text)">Choose photo<input type="file" accept="image/*" id="f-file" hidden></label>' +
+      '<label class="btn sm file-btn">Choose photo<input type="file" accept="image/*" id="f-file" class="file-in"></label>' +
       '<button type="button" class="btn sm" data-act="rmphoto" id="f-rmphoto"' + (formPhoto ? "" : " hidden") + ">Remove</button></div>" +
       '<div class="btns"><button type="submit" class="btn primary block">' + (isEdit ? "Save changes" : "Save goal") + "</button></div></form>";
     return h;
@@ -403,7 +403,7 @@
       '<h2>Goals</h2><div class="card"><p class="muted small">Add, edit or retire goals, and start a new year from last year\'s goals.</p><div class="btns"><a class="btn grow" href="#/manage">Goals by year</a></div></div>' +
       '<h2>Backup</h2><div class="card"><p class="muted small">Your goals are saved on this device only. Save a backup file now and then, and use it to move to a new phone.</p>' +
       '<div class="btns"><button type="button" class="btn grow" data-act="export">Save a backup</button>' +
-      '<label class="btn grow" style="margin:0;color:var(--text)">Restore a backup<input type="file" accept="application/json,.json" id="import-file" hidden></label></div></div>' +
+      '<label class="btn grow file-btn">Restore a backup<input type="file" accept="application/json,.json" id="import-file" class="file-in"></label></div></div>' +
       '<h2>Reminders</h2><div class="card"><p class="muted small">Reminders pop up while the app is open' + (canNotify ? ", and as a notification if you allow it" : "") +
       '. A website cannot ring a closed phone, so for a sure alert use "Add to my calendar" on the goal.</p>' +
       (canNotify ? '<div class="btns"><button type="button" class="btn grow" data-act="notify">' + (state.settings.notify && Notification.permission === "granted" ? "Notifications are on. Turn off" : "Turn on notifications") + "</button></div>" : "") + "</div>" +

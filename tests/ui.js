@@ -69,6 +69,8 @@ function ok(cond, name, extra) {
   ok((await text("h1")) === "New goal", "form opens");
   await page.click('button[type=submit]');
   ok(await page.locator("#f-err").isVisible(), "title is required");
+  await page.focus("#f-details"); await page.keyboard.press("Tab");
+  ok(await page.evaluate(() => document.activeElement.id === "f-file"), "Tab reaches Choose photo", await page.evaluate(() => document.activeElement.id || document.activeElement.tagName));
   const evil = '<img src=x onerror="window.__xss=1"> Morning run';
   await page.fill("#f-title", evil);
   await page.locator('.areas label:has(input[value="physical"])').click();
@@ -193,6 +195,8 @@ function ok(cond, name, extra) {
   /* 8. Backup: export, wipe, restore */
   await page.goto(base + "#/settings");
   await noSideScroll("settings"); await shot("09-settings");
+  await page.focus('[data-act="export"]'); await page.keyboard.press("Tab");
+  ok(await page.evaluate(() => document.activeElement.id === "import-file" && !!document.activeElement.closest("label.file-btn")), "Tab reaches Restore a backup", await page.evaluate(() => document.activeElement.id || document.activeElement.tagName));
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click('[data-act="export"]')]);
   const backupPath = path.join(os.tmpdir(), "goals-test-backup-" + process.pid + ".json");
   await dl.saveAs(backupPath);
