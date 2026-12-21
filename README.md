@@ -69,6 +69,15 @@ it is copied to `goals.v1.unreadable` before the fresh start is saved over it, a
 restoring a backup removes the copy (before, the first save quietly wrote over it). Service worker
 cache `v8`. Tests: logic 37, UI 158.
 
+## Core values (2.1.0)
+
+`settings.values` holds up to five core values, each `{ name, why }` (`cleanValues`), and travels with a backup.
+Home shows them at the top (tap to edit, `#/values`), Settings links to the same screen, and the monthly summary
+names them under its title. A goal can say which value it serves (`value`, the "Serves which value?" box on the
+goal form); the goal screen shows it and Home counts the goals serving each value. The values are personal, so
+they are not in this repo: `#/values?set=Name~meaning|Name~meaning` (each part URL-encoded, `valuesToText` /
+`valuesFromText`) opens the form filled in, and nothing is saved until Save is tapped. Service worker cache `v9`.
+
 ## Deploy
 
 Cloudflare Pages project `earmark`, branch `goals` of github.com/orionmaxfield/earmark (remote `pages`).

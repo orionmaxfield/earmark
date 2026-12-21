@@ -25,6 +25,12 @@ still open.
   argument (`../strive/node_modules/playwright`) is resolved from `tests/`, not from where the
   command was typed. Use an absolute path, or `PLAYWRIGHT_DIR=$PWD/../strive/node_modules/playwright npm run test:ui`.
 
+## Dec 21, 2026 (2.1.0, branch `claude/goals-2.1.0`, cut from `claude/goals-dec10`)
+
+- Orion asked (Dec 21) to have his goals set up before January, with his core values shown. All 20 starter goals
+  were already in 2.0.0; 2.1.0 adds core values (README, "Core values") and carries the 2.0.1 to 2.0.3 polish to
+  the deploy branch. Logic 38. His values go in from a set link, not from this repo (it is public).
+
 ## Open items (ranked)
 
 1. ~~`manifest.webmanifest` "four areas" and the missing `icon-maskable-512.png` in `SHELL`~~ done in 2.0.2.

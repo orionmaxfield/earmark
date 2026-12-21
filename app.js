@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var L = window.GoalsLogic;
-  var APP_VERSION = "2.0.3";
+  var APP_VERSION = "2.1.0";
   var KEY = "goals.v1", LOCK_KEY = "goals.lock", FIRED_KEY = "goals.fired", UNLOCK_KEY = "goals.unlocked";
   var AREA_NAMES = { spiritual: "Spiritual", physical: "Physical", emotional: "Emotional", social: "Social", intellectual: "Intellectual", financial: "Financial", work: "Work", home: "Home" };
   /* The Repeat list. "monthly:first-sat" is saved as repeat "monthly" with monthRule "first-sat". */
@@ -164,6 +164,7 @@
       '<div class="row" style="flex-wrap:wrap;margin-top:8px"><span class="muted small">' + DAY[d.getDay()] + ", " + MON[d.getMonth()] + " " + d.getDate() + "</span>" +
       (st.current ? '<span class="chip" id="streak"><span><b>' + st.current + "</b>-day streak</span></span>" : "") + "</div></div>" +
       '<a class="iconbtn" href="#/settings" aria-label="Settings and backup"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.8H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.8-1.2V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.8h.1a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1.1z"/></svg></a></div>';
+    h += valuesCard();
     h += '<a class="btn primary block" href="#/new" id="add-goal">+ Add a goal</a>';
 
     h += '<div class="tiles">';
@@ -203,6 +204,37 @@
     return h;
   }
 
+  /* ---------- 2.1.0: core values ---------- */
+  function values() { return state.settings.values || []; }
+  function valuesCard() {
+    var vs = values();
+    if (!vs.length) return '<a class="card values-card" id="values-card" href="#/values"><div class="label">Core values</div>' +
+      '<p class="muted small" style="margin:4px 0 0">Name the values your goals serve. Tap to add them.</p></a>';
+    return '<a class="card values-card" id="values-card" href="#/values" aria-label="Core values: ' + esc(vs.map(function (v) { return v.name; }).join(", ")) + '. Tap to edit."><div class="label">Core values</div>' +
+      '<ul class="values">' + vs.map(function (v) {
+        var n = goalsFor(v.name);
+        return '<li><b>' + esc(v.name) + "</b>" + (v.why ? '<span class="muted small">' + esc(v.why) + "</span>" : "") +
+          (n ? '<span class="small serve">' + plural(n, "goal") + " serve" + (n === 1 ? "s" : "") + " this</span>" : "") + "</li>";
+      }).join("") + "</ul></a>";
+  }
+  function goalsFor(name) {
+    var k = name.toLowerCase();
+    return state.goals.filter(function (g) { return !g.retired && !g.completedAt && g.value && g.value.toLowerCase() === k; }).length;
+  }
+  function valuesScreen(prefill) {
+    var vs = prefill && prefill.length ? prefill : values(), rows = [];
+    for (var i = 0; i < L.MAX_VALUES; i++) rows.push(vs[i] || null);
+    var h = backLink("#/", "Home") + "<h1>Core values</h1>" +
+      '<p class="muted small">Values are directions, not finish lines. Name the few that matter most, and say what each means to you. A goal can then say which value it serves.</p>';
+    if (prefill && prefill.length) h += '<p class="small" id="values-note" role="status">These came in with your link. Check them, then tap Save.</p>';
+    h += '<form data-form="values" novalidate>' + rows.map(function (v, i) {
+      return '<div class="card value-row" style="margin-bottom:10px"><label for="v-name-' + i + '" style="margin-top:0">Value ' + (i + 1) + (i >= 3 ? " (optional)" : "") + '</label>' +
+        '<input id="v-name-' + i + '" type="text" name="vname" maxlength="40" autocomplete="off" placeholder="' + (i ? "" : "For example: Compassion") + '" value="' + esc(v ? v.name : "") + '">' +
+        '<label for="v-why-' + i + '">What it means to me</label><textarea id="v-why-' + i + '" name="vwhy" maxlength="300" rows="2">' + esc(v ? v.why : "") + "</textarea></div>";
+    }).join("") + '<div class="btns"><button type="submit" class="btn primary block">Save values</button></div></form>';
+    return h;
+  }
+
   function areaScreen(area, tab) {
     if (L.AREAS.indexOf(area) < 0) return notFound();
     var t = today(), s = L.areaStats(state, area, t);
@@ -227,7 +259,8 @@
     var h = backLink("#/area/" + g.area + (g.completedAt ? "/completed" : ""), AREA_NAMES[g.area]) + '<div style="--c:var(--' + g.area + ')">';
     if (g.photo) h += '<img class="photo" src="' + g.photo + '" alt="Photo for this goal">';
     h += '<h1 style="overflow-wrap:anywhere">' + esc(g.title) + "</h1>" +
-      '<div class="meta"><span class="chip"><span class="dot"></span>' + AREA_NAMES[g.area] + "</span>" + dueChip(g) + repeatChip(g) + "</div>";
+      '<div class="meta"><span class="chip"><span class="dot"></span>' + AREA_NAMES[g.area] + "</span>" + dueChip(g) + repeatChip(g) +
+      (g.value ? '<span class="chip" id="serves">Serves <b>' + esc(g.value) + "</b></span>" : "") + "</div>";
     if (doneNow) h += '<p class="muted small">Next: ' + esc(fmtDate(g.date)) + "</p>";
     h += '<div class="row" style="margin:12px 0 4px"><div class="grow">' + bar(p.pct) + '</div><span class="small muted" id="pct">' + p.pct + "%</span></div>";
     if (g.details) h += '<p class="details" style="margin-top:14px">' + esc(g.details) + "</p>";
@@ -279,12 +312,21 @@
       '<div><label for="f-stretch">Stretch target</label><input id="f-stretch" type="text" inputmode="decimal" name="stretch" value="' + esc(v.stretch == null ? "" : v.stretch) + '"></div></div>' +
       '<div class="two"><div><label for="f-start">Starting number</label><input id="f-start" type="text" inputmode="decimal" name="start" value="' + esc(v.start == null ? "" : v.start) + '"></div>' +
       '<div><label for="f-unit">Unit (lbs, %, $)</label><input id="f-unit" type="text" name="unit" maxlength="12" autocomplete="off" value="' + esc(v.unit || "") + '"></div></div>' +
+      valueSelect(v.value || "") +
       '<label for="f-details">Details</label><textarea id="f-details" name="details" maxlength="5000" placeholder="Why it matters, notes, anything.">' + esc(v.details || "") + "</textarea>" +
       '<div class="label">Photo</div><div class="photo-pick"><span id="f-photo">' + (formPhoto ? '<img src="' + formPhoto + '" alt="Chosen photo">' : "") + "</span>" +
       '<label class="btn sm file-btn">Choose photo<input type="file" accept="image/*" id="f-file" class="file-in"></label>' +
       '<button type="button" class="btn sm" data-act="rmphoto" id="f-rmphoto"' + (formPhoto ? "" : " hidden") + ">Remove</button></div>" +
       '<div class="btns"><button type="submit" class="btn primary block">' + (isEdit ? "Save changes" : "Save goal") + "</button></div></form>";
     return h;
+  }
+
+  function valueSelect(cur) {
+    var vs = values().map(function (x) { return x.name; });
+    if (cur && vs.indexOf(cur) < 0) vs.push(cur); // a value renamed or removed since: keep what the goal had
+    if (!vs.length) return '<input type="hidden" name="serves" value="">';
+    return '<label for="f-serves">Serves which value?</label><select id="f-serves" name="serves"><option value="">None</option>' + vs.map(function (n) {
+      return '<option value="' + esc(n) + '"' + (n === cur ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "</select>";
   }
 
   function weekScreen(start) {
@@ -413,6 +455,7 @@
     var canNotify = "Notification" in window;
     var h = backLink("#/", "Home") + "<h1>Settings</h1>" +
       '<h2>Goals</h2><div class="card"><p class="muted small">Add, edit or retire goals, and start a new year from last year\'s goals.</p><div class="btns"><a class="btn grow" href="#/manage">Goals by year</a></div></div>' +
+      '<h2>Core values</h2><div class="card"><p class="muted small">' + (values().length ? esc(values().map(function (v) { return v.name; }).join(", ")) : "None yet.") + '</p><div class="btns"><a class="btn grow" href="#/values">Edit core values</a></div></div>' +
       '<h2>Backup</h2><div class="card"><p class="muted small">Your goals are saved on this device only. Save a backup file now and then, and use it to move to a new phone.</p>' +
       '<div class="btns"><button type="button" class="btn grow" data-act="export">Save a backup</button>' +
       '<label class="btn grow file-btn">Restore a backup<input type="file" accept="application/json,.json" id="import-file" class="file-in"></label></div></div>' +
@@ -440,7 +483,9 @@
   function isLocked() { return !!localStorage.getItem(LOCK_KEY) && sessionStorage.getItem(UNLOCK_KEY) !== "1"; }
 
   function render() {
-    var parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
+    var bare = location.hash.replace(/^#\/?/, ""), qi = bare.indexOf("?"), query = qi >= 0 ? bare.slice(qi + 1) : "";
+    if (qi >= 0) bare = bare.slice(0, qi);
+    var parts = bare.split("/").map(function (x) { try { return decodeURIComponent(x); } catch (e) { return x; } });
     var html, tab = "home", form = false;
     if (isLocked()) { document.body.className = "locked"; app.innerHTML = lockScreen(); document.title = "Goals"; return; }
     switch (parts[0]) {
@@ -454,6 +499,7 @@
       case "progress": html = progressScreen(); tab = "progress"; break;
       case "manage": html = manageScreen(); tab = ""; break;
       case "settings": html = settingsScreen(); tab = ""; break;
+      case "values": var m = query.match(/(?:^|&)set=([^&]*)/); html = valuesScreen(m ? L.valuesFromText(m[1]) : null); tab = ""; form = true; break;
       default: html = notFound();
     }
     document.body.className = form ? "noform" : "";
@@ -600,7 +646,8 @@
       var fields = { title: title, area: f.elements.area.value, steps: steps, date: f.elements.date.value, reminder: f.elements.reminder.value,
         end: f.elements.end.value, repeat: rep[0], monthRule: rep[0] === "monthly" ? rep[1] || "" : "", weekdays: rep[1] === "weekdays",
         year: /^\d{4}$/.test(f.elements.year.value.trim()) ? +f.elements.year.value.trim() : (old ? old.year : undefined), kind: f.elements.kind.value,
-        target: f.elements.target.value, stretch: f.elements.stretch.value, start: f.elements.start.value, unit: f.elements.unit.value, details: f.elements.details.value, photo: formPhoto };
+        target: f.elements.target.value, stretch: f.elements.stretch.value, start: f.elements.start.value, unit: f.elements.unit.value, details: f.elements.details.value, photo: formPhoto,
+        value: f.elements.serves ? f.elements.serves.value : (old ? old.value : "") };
       var saved = old ? L.updateGoal(state, id, fields, t) : L.addGoal(state, fields, t);
       if (!saved) { showErr("f-err", f.elements.title); return; }
       if (!save()) { // most likely the photo did not fit: keep the goal, drop the photo
@@ -608,6 +655,14 @@
         toast("Saved without the photo. This phone's storage for the app is full.");
       } else toast(old ? "Changes saved." : "Goal added.");
       go("#/goal/" + saved.id);
+    }
+    else if (kind === "values") {
+      var names = f.querySelectorAll('[name="vname"]'), whys = f.querySelectorAll('[name="vwhy"]'), list = [];
+      for (var vi = 0; vi < names.length; vi++) list.push({ name: names[vi].value, why: whys[vi].value });
+      var savedVals = L.setValues(state, list);
+      if (!save()) return;
+      toast(savedVals.length ? "Core values saved." : "Core values cleared.");
+      history.replaceState(null, "", "#/values"); go("#/");
     }
     else if (kind === "entry") {
       if (isPastYear(viewYear())) return;

@@ -137,3 +137,11 @@ body.locked #tabbar, body.noform #tabbar { display: none; }
 .step[disabled] { opacity: .5; cursor: default; }
 input[inputmode] { width: 100%; }
 .spark { display: block; margin: 4px 0; color: var(--muted); }
+
+/* 2.1.0: core values */
+.values-card { display: block; margin: 0 0 14px; }
+.values-card > .label { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; }
+.values { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.values li { display: grid; gap: 2px; }
+.values li b { font-size: 17px; }
+.values .serve { color: var(--ok); }

@@ -69,7 +69,7 @@
   function uid() { idCounter++; return Date.now().toString(36) + "-" + idCounter.toString(36) + Math.random().toString(36).slice(2, 7); }
 
   /* ---------- state ---------- */
-  function newState() { return { v: VERSION, goals: [], log: [], settings: { notify: false, seeds: [] } }; }
+  function newState() { return { v: VERSION, goals: [], log: [], settings: { notify: false, seeds: [], values: [] } }; }
 
   function str(v, max) { return typeof v === "string" ? v.slice(0, max) : ""; }
 
@@ -110,7 +110,8 @@
       target: num(g.target), stretch: num(g.stretch), start: num(g.start), unit: str(g.unit, 12).trim(),
       entries: cleanEntries(g.entries),
       retired: !!g.retired,
-      startDate: ""
+      startDate: "",
+      value: str(g.value, 40).trim() // 2.1.0: the core value this goal serves ("" = none)
     };
     if (out.repeat !== "none" && !out.date) out.date = today;
     if (out.reminder && !out.date) out.date = today;
@@ -147,8 +148,40 @@
     });
     var seeds = obj.settings && Array.isArray(obj.settings.seeds) ? obj.settings.seeds : [];
     var settings = { notify: !!(obj.settings && obj.settings.notify),
-      seeds: seeds.filter(function (k, i) { return typeof k === "string" && k && k.length <= 60 && seeds.indexOf(k) === i; }) };
+      seeds: seeds.filter(function (k, i) { return typeof k === "string" && k && k.length <= 60 && seeds.indexOf(k) === i; }),
+      values: cleanValues(obj.settings && obj.settings.values) };
     return { v: VERSION, goals: goals, log: log, settings: settings };
+  }
+
+  /* ---------- 2.1.0: core values ---------- */
+  var MAX_VALUES = 5;
+  /* Up to 5 values, each a name (40) and what it means to him (300). Blank names are dropped, repeats too. */
+  function cleanValues(list) {
+    var seen = {}, out = [];
+    (Array.isArray(list) ? list : []).forEach(function (v) {
+      if (!v || typeof v !== "object" || out.length >= MAX_VALUES) return;
+      var name = str(v.name, 40).trim(), key = name.toLowerCase();
+      if (!name || seen[key]) return;
+      seen[key] = true;
+      out.push({ name: name, why: str(v.why, 300).trim() });
+    });
+    return out;
+  }
+  function setValues(state, list) {
+    if (!state.settings) state.settings = { notify: false, seeds: [] };
+    state.settings.values = cleanValues(list);
+    return state.settings.values;
+  }
+  /* A set link's text: "Name~what it means|Name~what it means", each part URL-encoded. */
+  function valuesFromText(text) {
+    if (typeof text !== "string" || !text) return [];
+    return cleanValues(text.split(/\||%7C/i).map(function (part) {
+      var bits = part.split("~"), dec = function (x) { try { return decodeURIComponent(String(x || "").replace(/\+/g, " ")); } catch (e) { return ""; } };
+      return { name: dec(bits[0]), why: dec(bits.slice(1).join("~")) };
+    }));
+  }
+  function valuesToText(list) {
+    return cleanValues(list).map(function (v) { return encodeURIComponent(v.name) + (v.why ? "~" + encodeURIComponent(v.why) : ""); }).join("|");
   }
 
   function findGoal(state, id) {
@@ -648,7 +681,9 @@
   /* Plain text for the monthly review. month counts from 1. */
   function monthSummary(state, year, month, today) {
     var first = year + "-" + pad(month) + "-01", last = monthEnd(first), to = today < last ? today : last;
-    var lines = ["Goals: " + MONTH_NAMES[month - 1] + " " + year, ""];
+    var lines = ["Goals: " + MONTH_NAMES[month - 1] + " " + year, ""], head = 2;
+    var vals = state.settings && state.settings.values || [];
+    if (vals.length) { lines.push("Core values: " + vals.map(function (v) { return v.name; }).join(", "), ""); head = 4; }
     AREAS.forEach(function (a) {
       var goals = yearGoals(state, year).filter(function (g) { return g.area === a; });
       if (!goals.length) return;
@@ -679,7 +714,7 @@
       });
       lines.push("");
     });
-    if (lines.length === 2) lines.push("No goals for " + year + " yet.");
+    if (lines.length === head) lines.push("No goals for " + year + " yet.");
     return lines.join("\n").replace(/\n+$/, "") + "\n";
   }
 
@@ -710,6 +745,7 @@
     weekSummary: weekSummary, dueReminders: dueReminders, toICS: toICS,
     KINDS: KINDS, num: num, goalType: goalType, hasStarted: hasStarted, currentValue: currentValue, setEntry: setEntry, checkOff: checkOff,
     onTrack: onTrack, areaOnTrack: areaOnTrack, yearGoals: yearGoals, years: years, copyYear: copyYear, monthSummary: monthSummary,
-    fmtNum: fmtNum, applyTypes: applyTypes, MONTH_NAMES: MONTH_NAMES
+    fmtNum: fmtNum, applyTypes: applyTypes, MONTH_NAMES: MONTH_NAMES,
+    cleanValues: cleanValues, setValues: setValues, valuesFromText: valuesFromText, valuesToText: valuesToText, MAX_VALUES: MAX_VALUES
   };
 });

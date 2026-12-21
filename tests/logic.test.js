@@ -414,7 +414,7 @@ test("seed: a deleted or edited seeded goal stays that way", function () {
 test("seed: data saved by the old version (no seed list) gets them once; a half-present set is not doubled", function () {
   var old = { v: 1, goals: [{ id: "a1", title: "Old goal", area: "social", repeat: "weekly", date: MON, history: [MON] }], log: [], settings: { notify: true } };
   var s = L.sanitizeState(old, TUE);
-  assert.deepStrictEqual(s.settings, { notify: true, seeds: [] });
+  assert.deepStrictEqual(s.settings, { notify: true, seeds: [], values: [] });
   assert.strictEqual(L.applySeeds(s, TUE), 20);
   assert.deepStrictEqual(ids(s).slice(0, 4), ["a1"].concat(SEED_IDS));
   assert.strictEqual(s.goals[0].title, "Old goal"); assert.deepStrictEqual(s.goals[0].history, [MON]); assert.strictEqual(s.goals[0].monthRule, "");
@@ -543,6 +543,31 @@ test("2.0.0: on track, numbers, retire, new year and the monthly summary", funct
   assert.strictEqual(by("Weekly date with Catherine").date, "2028-01-02"); assert.strictEqual(by("Weight 175 lbs").start, 180);
   var back = L.sanitizeState(JSON.parse(JSON.stringify(s)), "2028-01-01");
   assert.strictEqual(back.goals.length, 39); assert.deepStrictEqual(L.years(back), [2027, 2028]);
+});
+
+test("2.1.0: core values are kept, cleaned, travel with a backup, and show in the monthly summary", function () {
+  var s = fresh();
+  assert.deepStrictEqual(s.settings.values, []);
+  var v = L.setValues(s, [{ name: "  Compassion ", why: "Helping others" }, { name: "" }, { name: "compassion", why: "dup" }, { name: "Building", why: "" },
+    { name: "Peace", why: "Best decisions, then live with them" }, { name: "Four" }, { name: "Five" }, { name: "Six" }, "junk"]);
+  assert.deepStrictEqual(v.map(function (x) { return x.name; }), ["Compassion", "Building", "Peace", "Four", "Five"]);
+  assert.strictEqual(v[0].why, "Helping others");
+  var back = L.sanitizeState(JSON.parse(JSON.stringify(s)), TUE);
+  assert.deepStrictEqual(back.settings.values, v);
+  assert.deepStrictEqual(L.sanitizeState({ goals: [], settings: { values: "nope" } }, TUE).settings.values, []);
+  var g = L.addGoal(s, { title: "Serve weekly", area: "social", repeat: "weekly", date: TUE, value: "Compassion" }, TUE);
+  assert.strictEqual(g.value, "Compassion");
+  assert.strictEqual(L.updateGoal(s, g.id, { title: "Serve weekly" }, TUE).value, "Compassion");
+  assert.strictEqual(L.updateGoal(s, g.id, { value: "" }, TUE).value, "");
+  var text = L.valuesToText(v.slice(0, 3));
+  assert.ok(text.indexOf("Compassion~Helping%20others") === 0);
+  assert.deepStrictEqual(L.valuesFromText(text), v.slice(0, 3));
+  assert.deepStrictEqual(L.valuesFromText("A+b~x%ZZ|~nameless"), [{ name: "A b", why: "" }]);
+  L.setValues(s, v.slice(0, 3));
+  var sum = L.monthSummary(s, 2027, 1, "2027-01-15").split("\n");
+  assert.strictEqual(sum[2], "Core values: Compassion, Building, Peace");
+  var empty = fresh(); L.setValues(empty, [{ name: "Peace" }]);
+  assert.ok(/No goals for 2030 yet/.test(L.monthSummary(empty, 2030, 1, "2030-01-15")));
 });
 
 console.log(passed + " passed, " + failed + " failed");

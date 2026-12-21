@@ -525,6 +525,34 @@ function ok(cond, name, extra) {
   await page.waitForSelector("#dialog .sheet"); await page.click("#dialog [data-yes]"); await page.waitForSelector(".tiles");
   ok((await page.evaluate(() => localStorage.getItem("goals.v1.unreadable"))) === null && (await state()).goals.length === 3, "restoring a backup clears the kept copy");
 
+  /* 17. Core values (2.1.0): a set link fills the form, Save keeps them, Home shows them, a goal can serve one */
+  const ctx5 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  page = await ctx5.newPage(); watch(page);
+  await page.goto(base); await page.waitForSelector("#values-card");
+  ok((await text("#values-card")).includes("Tap to add them"), "home invites adding core values when there are none");
+  await page.goto(base + "#/values?set=Compassion~Helping%20others%2C%20a%20proper%20amount%20of%20love|Building~Making%20things|Peace~Best%20decisions");
+  await page.waitForSelector("#values-note");
+  ok((await page.inputValue("#v-name-0")) === "Compassion" && (await page.inputValue("#v-why-2")) === "Best decisions" && (await page.inputValue("#v-name-3")) === "", "a set link fills the values form");
+  ok((await state()).settings.values.length === 0, "nothing is saved until Save is tapped");
+  await shot("17-values-form"); await noSideScroll("values form");
+  await page.click('[data-form="values"] button[type="submit"]'); await page.waitForSelector(".values");
+  let s5 = await state();
+  ok(s5.settings.values.map((v) => v.name).join(",") === "Compassion,Building,Peace" && s5.settings.values[0].why === "Helping others, a proper amount of love", "Save keeps the values with their meanings");
+  ok(!(await page.evaluate(() => location.hash)).includes("set="), "the set link is gone from the address after saving");
+  ok((await page.locator(".values li").count()) === 3, "home shows the three values");
+  await shot("17-values-home");
+  await page.goto(base + "#/edit/seed-2027-steps"); await page.waitForSelector("#f-serves");
+  await page.selectOption("#f-serves", "Building"); await page.click('button[type="submit"]'); await page.waitForSelector("#serves");
+  ok((await text("#serves")).includes("Building") && (await state()).goals.find((g) => g.id === "seed-2027-steps").value === "Building", "a goal can say which value it serves");
+  await page.goto(base); await page.waitForSelector(".values");
+  ok((await text("#values-card")).includes("1 goal serves this"), "home counts the goals that serve a value");
+  await page.goto(base + "#/settings"); ok((await text("main")).includes("Compassion, Building, Peace"), "settings lists the values");
+  await page.goto(base + "#/progress"); await page.waitForSelector("#summary");
+  ok((await text("#summary")).includes("Core values: Compassion, Building, Peace"), "the monthly summary names the values");
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const h of ["#/", "#/values"]) { await page.goto(base + h); await page.waitForTimeout(80); await noSideScroll("values at 320 " + h); }
+  await shot("320-17-values");
+
   ok(errors.length === 0, "no page errors, console errors or browser dialogs", errors.join(" | "));
   await browser.close(); server.close();
   [photoPath, backupPath, junk, icsPath].forEach((f) => { try { fs.unlinkSync(f); } catch (e) { /* fine */ } });
