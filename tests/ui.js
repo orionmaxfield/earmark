@@ -563,7 +563,7 @@ function ok(cond, name, extra) {
   await page.locator('.areas label:has(input[value="physical"])').click();
   await page.locator('.areas label:has(input[value="social"])').click();
   await shot("18-form-areas");
-  await page.click('button[type=submit]'); await page.waitForSelector(".steps");
+  await page.click('button[type=submit]'); await page.waitForSelector('[data-act="complete"]');
   let s6 = await state(), hk = s6.goals.find((g) => g.title === "Hike with friends");
   ok(hk && hk.area === "physical" && hk.areas.join() === "social", "the first area picked is the main one, the other is kept too", hk && hk.area + "/" + hk.areas);
   ok((await page.locator(".meta .chip:has-text('Physical')").count()) === 1 && (await page.locator(".meta .chip:has-text('Social')").count()) === 1, "the goal shows both areas");
@@ -575,7 +575,7 @@ function ok(cond, name, extra) {
   ok((await text("#app")).includes("Hike with friends"), "it is listed under Social");
   await page.goto(base + "#/edit/" + hk.id); await page.waitForSelector("#f-title");
   await page.locator('.areas label:has(input[value="physical"])').click(); // untick the main one
-  await page.click('button[type=submit]'); await page.waitForSelector(".steps");
+  await page.click('button[type=submit]'); await page.waitForSelector('[data-act="complete"]');
   hk = (await state()).goals.find((g) => g.id === hk.id);
   ok(hk.area === "social" && hk.areas.length === 0, "unticking the main area moves it to the one left");
   await page.goto(base + "#/area/home"); await page.waitForSelector(".navbar");
