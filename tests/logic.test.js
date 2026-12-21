@@ -570,5 +570,25 @@ test("2.1.0: core values are kept, cleaned, travel with a backup, and show in th
   assert.ok(/No goals for 2030 yet/.test(L.monthSummary(empty, 2030, 1, "2030-01-15")));
 });
 
+test("2.2.0: a goal can count toward several areas; its main area sets its color", function () {
+  var s = fresh();
+  var g = L.addGoal(s, { title: "Hike with friends", area: "physical", areas: ["social", "physical", "nope", "social"], repeat: "monthly", date: TUE }, TUE);
+  assert.strictEqual(g.area, "physical"); assert.deepStrictEqual(g.areas, ["social"]);
+  assert.deepStrictEqual(L.goalAreas(g), ["physical", "social"]);
+  assert.ok(L.inArea(g, "social") && L.inArea(g, "physical") && !L.inArea(g, "home"));
+  assert.strictEqual(L.areaStats(s, "social", TUE).active, 1); assert.strictEqual(L.areaStats(s, "physical", TUE).active, 1);
+  assert.strictEqual(L.areaStats(s, "home", TUE).active, 0);
+  var back = L.sanitizeState(JSON.parse(JSON.stringify(s)), TUE);
+  assert.deepStrictEqual(back.goals[0].areas, ["social"]);
+  var old = L.sanitizeState({ goals: [{ id: "x", title: "Old", area: "home" }] }, TUE);
+  assert.deepStrictEqual(old.goals[0].areas, []);
+  var u = L.updateGoal(s, g.id, { area: "social", areas: ["physical", "home"] }, TUE);
+  assert.strictEqual(u.area, "social"); assert.deepStrictEqual(u.areas, ["physical", "home"]);
+  var y = fresh(); var t = L.addGoal(y, { title: "Budget night", area: "home", areas: ["financial"], date: "2027-01-03", repeat: "weekly" }, "2026-12-21");
+  assert.strictEqual(L.areaOnTrack(y, 2027, "financial", "2027-01-10").goals, 1);
+  assert.ok(L.monthSummary(y, 2027, 1, "2027-01-10").indexOf("- Budget night (also Financial):") >= 0);
+  assert.strictEqual(L.monthSummary(y, 2027, 1, "2027-01-10").split("Budget night").length, 2); // listed once, under its main area
+});
+
 console.log(passed + " passed, " + failed + " failed");
 process.exit(failed ? 1 : 0);

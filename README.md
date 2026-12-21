@@ -78,6 +78,19 @@ goal form); the goal screen shows it and Home counts the goals serving each valu
 they are not in this repo: `#/values?set=Name~meaning|Name~meaning` (each part URL-encoded, `valuesToText` /
 `valuesFromText`) opens the form filled in, and nothing is saved until Save is tapped. Service worker cache `v9`.
 
+## Wellness wheel look (2.2.0)
+
+Home leads with "Need a new goal? Let's do it!", the core values, then Active goals: a wheel of the eight areas
+(each wedge shows its count and opens that area) over solid color tiles, then Upcoming ("You're all caught up!"
+when nothing is due). Area screens have a back button, the area name and a + button, Active / Completed, and a
+ring picture when a tab is empty. The goal form is in groups (title and steps; areas of growth; when and repeat;
+tracking; value, details and photo).
+
+A goal can count toward several areas: `area` is its main one (its color) and `areas` holds the others
+(`inArea`, `goalAreas`). Area counts, area screens, on-track and Progress include it in every area it has; the
+monthly summary lists it once, under its main area, with "(also ...)". On the form the first area ticked is the
+main one; unticking it moves the main to the next ticked. Service worker cache `v10`.
+
 ## Deploy
 
 Cloudflare Pages project `earmark`, branch `goals` of github.com/orionmaxfield/earmark (remote `pages`).

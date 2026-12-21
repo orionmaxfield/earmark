@@ -553,6 +553,38 @@ function ok(cond, name, extra) {
   for (const h of ["#/", "#/values"]) { await page.goto(base + h); await page.waitForTimeout(80); await noSideScroll("values at 320 " + h); }
   await shot("320-17-values");
 
+  /* 18. The wellness wheel look (2.2.0): wheel on Home, one goal in several areas */
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(base); await page.waitForSelector(".wheel");
+  ok((await page.locator(".wheel [data-wedge]").count()) === 8, "the wheel has eight wedges");
+  const socialBefore = +(await page.locator('.tile[data-area="social"] .count').innerText());
+  await page.click("#add-goal"); await page.waitForSelector("#f-title");
+  await page.fill("#f-title", "Hike with friends");
+  await page.locator('.areas label:has(input[value="physical"])').click();
+  await page.locator('.areas label:has(input[value="social"])').click();
+  await shot("18-form-areas");
+  await page.click('button[type=submit]'); await page.waitForSelector(".steps");
+  let s6 = await state(), hk = s6.goals.find((g) => g.title === "Hike with friends");
+  ok(hk && hk.area === "physical" && hk.areas.join() === "social", "the first area picked is the main one, the other is kept too", hk && hk.area + "/" + hk.areas);
+  ok((await page.locator(".meta .chip:has-text('Physical')").count()) === 1 && (await page.locator(".meta .chip:has-text('Social')").count()) === 1, "the goal shows both areas");
+  await page.goto(base); await page.waitForSelector(".wheel");
+  ok(+(await page.locator('.tile[data-area="social"] .count').innerText()) === socialBefore + 1, "the Social tile counts it too");
+  ok((await page.locator('.wheel [data-wedge="social"] .wn').textContent()) === String(socialBefore + 1), "the Social wedge counts it too");
+  await shot("18-home-wheel"); await noSideScroll("home with wheel");
+  await page.goto(base + "#/area/social"); await page.waitForSelector(".navbar");
+  ok((await text("#app")).includes("Hike with friends"), "it is listed under Social");
+  await page.goto(base + "#/edit/" + hk.id); await page.waitForSelector("#f-title");
+  await page.locator('.areas label:has(input[value="physical"])').click(); // untick the main one
+  await page.click('button[type=submit]'); await page.waitForSelector(".steps");
+  hk = (await state()).goals.find((g) => g.id === hk.id);
+  ok(hk.area === "social" && hk.areas.length === 0, "unticking the main area moves it to the one left");
+  await page.goto(base + "#/area/home"); await page.waitForSelector(".navbar");
+  await page.goto(base + "#/area/home/completed"); await page.waitForSelector(".empty.art");
+  ok((await text(".empty")).includes("Nothing finished"), "an empty tab shows the ring and a short line");
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const h of ["#/", "#/area/social", "#/new"]) { await page.goto(base + h); await page.waitForTimeout(80); await noSideScroll("2.2.0 at 320 " + h); }
+  await page.goto(base); await page.waitForTimeout(80); await shot("320-18-home");
+
   ok(errors.length === 0, "no page errors, console errors or browser dialogs", errors.join(" | "));
   await browser.close(); server.close();
   [photoPath, backupPath, junk, icsPath].forEach((f) => { try { fs.unlinkSync(f); } catch (e) { /* fine */ } });

@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var L = window.GoalsLogic;
-  var APP_VERSION = "2.1.0";
+  var APP_VERSION = "2.2.0";
   var KEY = "goals.v1", LOCK_KEY = "goals.lock", FIRED_KEY = "goals.fired", UNLOCK_KEY = "goals.unlocked";
   var AREA_NAMES = { spiritual: "Spiritual", physical: "Physical", emotional: "Emotional", social: "Social", intellectual: "Intellectual", financial: "Financial", work: "Work", home: "Home" };
   /* The Repeat list. "monthly:first-sat" is saved as repeat "monthly" with monthRule "first-sat". */
@@ -147,7 +147,7 @@
     var p = L.goalProgress(g, today());
     return '<a class="card goal" style="--c:var(--' + g.area + ')" href="#/goal/' + esc(g.id) + '">' +
       '<div class="title">' + esc(g.title) + "</div>" +
-      '<div class="meta">' + (showArea ? '<span class="chip"><span class="dot"></span>' + AREA_NAMES[g.area] + "</span>" : "") + dueChip(g) + repeatChip(g) +
+      '<div class="meta">' + (showArea ? '<span class="chip"><span class="dot"></span>' + AREA_NAMES[g.area] + (g.areas.length ? " +" + g.areas.length : "") + "</span>" : "") + dueChip(g) + repeatChip(g) +
       (p.total ? '<span class="chip">' + p.done + " of " + plural(p.total, "step") + "</span>" : "") + "</div>" +
       bar(p.pct, true) + "</a>";
   }
@@ -164,20 +164,22 @@
       '<div class="row" style="flex-wrap:wrap;margin-top:8px"><span class="muted small">' + DAY[d.getDay()] + ", " + MON[d.getMonth()] + " " + d.getDate() + "</span>" +
       (st.current ? '<span class="chip" id="streak"><span><b>' + st.current + "</b>-day streak</span></span>" : "") + "</div></div>" +
       '<a class="iconbtn" href="#/settings" aria-label="Settings and backup"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.8H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.8-1.2V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.8h.1a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1.1z"/></svg></a></div>';
+    h += '<a class="newgoal" href="#/new" id="add-goal"><span class="plus" aria-hidden="true">+</span>Need a new goal? Let\'s do it!</a>';
     h += valuesCard();
-    h += '<a class="btn primary block" href="#/new" id="add-goal">+ Add a goal</a>';
 
+    h += sectionHead("Active goals", "#/progress", "View all");
+    h += wheel(t);
     h += '<div class="tiles">';
-    L.AREAS.forEach(function (a) {
+    L.AREAS.forEach(function (a, i) {
       var s = L.areaStats(state, a, t);
-      h += '<a class="tile" style="--c:var(--' + a + ')" href="#/area/' + a + '" data-area="' + a + '"><div class="name">' + AREA_NAMES[a] + "</div>" +
-        '<div class="count">' + s.active + '</div><div class="label">active ' + (s.active === 1 ? "goal" : "goals") + (s.active ? " · " + s.pct + "%" : s.doneThisWeek ? " · " + s.doneThisWeek + " done this week" : "") + "</div>" + bar(s.pct) + "</a>";
+      h += '<a class="tile' + (i % 2 ? " right" : "") + '" style="--c:var(--' + a + ')" href="#/area/' + a + '" data-area="' + a + '"><div class="name">' + AREA_NAMES[a] + "</div>" +
+        '<div class="count">' + s.active + '</div><div class="label">active' + (s.active ? " · " + s.pct + "%" : s.doneThisWeek ? " · " + s.doneThisWeek + " done" : "") + "</div>" + bar(s.pct) + "</a>";
     });
     h += "</div>";
 
-    h += "<h2>Upcoming</h2>";
+    h += sectionHead("Upcoming", "#/week", "Week");
     var any = up.overdue.length + up.today.length + up.week.length;
-    if (!any) h += '<div class="empty">Nothing due this week. Give a goal a date and it shows up here.</div>';
+    if (!any) h += '<div class="caughtup"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26"/><path d="M21 33l8 8 15-17"/></svg><b>You\'re all caught up!</b><span class="muted">Nothing due this week. Start a new goal or check back later.</span></div>';
     else {
       h += '<div class="list" id="upcoming">';
       [["Overdue", up.overdue], ["Today", up.today], ["This week", up.week]].forEach(function (grp) {
@@ -195,13 +197,43 @@
     });
     h += "</div></a>";
 
-    h += '<div class="row spread"><h2>Goal ideas</h2><button type="button" class="btn sm" data-act="shuffle" style="margin-top:16px">Shuffle</button></div><div class="ideas">';
+    h += '<div class="shead"><h2>Goal ideas</h2><button type="button" class="link" data-act="shuffle">Shuffle</button></div><div class="ideas">';
     L.AREAS.forEach(function (a, i) {
       var list = L.IDEAS[a], idea = list[(ideaSeed + i * 3) % list.length];
       h += '<button type="button" class="idea" data-act="idea" data-area="' + a + '" data-title="' + esc(idea) + '"><span class="dot" style="--c:var(--' + a + ')"></span><span>' + esc(idea) + '</span><span class="plus" aria-hidden="true">+</span></button>';
     });
     h += "</div>";
     return h;
+  }
+
+  /* ---------- 2.2.0: the wellness wheel look ---------- */
+  function sectionHead(title, href, link) {
+    return '<div class="shead"><h2>' + esc(title) + '</h2>' + (href ? '<a class="link" href="' + href + '">' + esc(link) + "</a>" : "") + "</div>";
+  }
+  function arcPath(r1, r2, a0, a1) {
+    function pt(r, a) { var rad = a * Math.PI / 180; return (100 + r * Math.cos(rad)).toFixed(2) + " " + (100 + r * Math.sin(rad)).toFixed(2); }
+    return "M" + pt(r2, a0) + "A" + r2 + " " + r2 + " 0 0 1 " + pt(r2, a1) + "L" + pt(r1, a1) + "A" + r1 + " " + r1 + " 0 0 0 " + pt(r1, a0) + "Z";
+  }
+  /* Eight wedges, one per area, each with its count of active goals. The tiles under it are the links a screen reader uses. */
+  function wheel(t) {
+    var total = state.goals.filter(function (g) { return !g.retired && !g.completedAt; }).length, n = L.AREAS.length, step = 360 / n;
+    var h = '<div class="wheel"><svg viewBox="0 0 200 200" aria-hidden="true" focusable="false">';
+    L.AREAS.forEach(function (a, i) {
+      var a0 = -90 - step / 2 + i * step + 1.2, a1 = a0 + step - 2.4, mid = (a0 + a1) / 2 * Math.PI / 180, s = L.areaStats(state, a, t);
+      var tx = (100 + 70 * Math.cos(mid)).toFixed(1), ty = (100 + 70 * Math.sin(mid)).toFixed(1);
+      h += '<a href="#/area/' + a + '" tabindex="-1" data-wedge="' + a + '"><path d="' + arcPath(44, 96, a0, a1) + '" fill="var(--' + a + ')"/>' +
+        '<text x="' + tx + '" y="' + (+ty - 2) + '" class="wn">' + s.active + '</text><text x="' + tx + '" y="' + (+ty + 10) + '" class="wl">' + AREA_NAMES[a] + "</text></a>";
+    });
+    h += '<circle cx="100" cy="100" r="40" class="hub"/><text x="100" y="101" class="hn">' + total + '</text><text x="100" y="117" class="hl">active goals</text></svg></div>';
+    return h;
+  }
+  function ringArt() {
+    var h = '<svg class="ring" viewBox="0 0 200 200" aria-hidden="true" focusable="false">';
+    L.AREAS.forEach(function (a, i) { var a0 = -90 + i * 45 + 1, a1 = a0 + 43; h += '<path d="' + arcPath(60, 92, a0, a1) + '" fill="var(--' + a + ')" opacity=".28"/>'; });
+    return h + "</svg>";
+  }
+  function areaChips(g) {
+    return L.goalAreas(g).map(function (a) { return '<span class="chip" style="--c:var(--' + a + ')"><span class="dot"></span>' + AREA_NAMES[a] + "</span>"; }).join("");
   }
 
   /* ---------- 2.1.0: core values ---------- */
@@ -239,14 +271,15 @@
     if (L.AREAS.indexOf(area) < 0) return notFound();
     var t = today(), s = L.areaStats(state, area, t);
     var completed = tab === "completed";
-    var goals = state.goals.filter(function (g) { return g.area === area && !!g.completedAt === completed; });
+    var goals = state.goals.filter(function (g) { return L.inArea(g, area) && !!g.completedAt === completed; });
     if (completed) goals.sort(function (a, b) { return a.completedAt < b.completedAt ? 1 : -1; });
     else goals.sort(function (a, b) { return (a.date || "9999") < (b.date || "9999") ? -1 : (a.date || "9999") > (b.date || "9999") ? 1 : 0; });
-    var h = backLink("#/", "Home") + '<div style="--c:var(--' + area + ')"><h1 style="color:var(--c)">' + AREA_NAMES[area] + "</h1>" +
-      '<p class="muted">' + plural(s.active, "active goal") + (s.active || s.doneThisWeek ? " · " + s.pct + "% this week" : "") + "</p>" + bar(s.pct) + "</div>";
+    var h = '<div class="navbar" style="--c:var(--' + area + ')"><a class="iconbtn" href="#/" aria-label="Back to Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>' +
+      '<h1 style="color:var(--c)">' + AREA_NAMES[area] + '</h1><a class="iconbtn plusbtn" href="#/new/' + area + '" aria-label="Add a ' + AREA_NAMES[area].toLowerCase() + ' goal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a></div>' +
+      '<div style="--c:var(--' + area + ')"><p class="muted center">' + plural(s.active, "active goal") + (s.active || s.doneThisWeek ? " · " + s.pct + "% this week" : "") + "</p>" + bar(s.pct) + "</div>";
     h += '<div class="tabs" role="tablist"><a role="tab" href="#/area/' + area + '" aria-selected="' + !completed + '">Active</a>' +
       '<a role="tab" href="#/area/' + area + '/completed" aria-selected="' + completed + '">Completed</a></div>';
-    if (!goals.length) h += '<div class="empty">' + (completed ? "Nothing finished here yet." : "No active " + AREA_NAMES[area].toLowerCase() + " goals yet.") + "</div>";
+    if (!goals.length) h += '<div class="empty art">' + ringArt() + (completed ? "<b>Nothing finished here yet.</b><span>Finished goals land here.</span>" : "<b>No active goals</b><span>What will you start working on next?</span>") + "</div>";
     else h += '<div class="list">' + goals.map(function (g) { return goalCard(g, false); }).join("") + "</div>";
     h += '<div class="btns"><a class="btn primary block" href="#/new/' + area + '">+ Add a ' + AREA_NAMES[area].toLowerCase() + " goal</a></div>";
     return h;
@@ -259,7 +292,7 @@
     var h = backLink("#/area/" + g.area + (g.completedAt ? "/completed" : ""), AREA_NAMES[g.area]) + '<div style="--c:var(--' + g.area + ')">';
     if (g.photo) h += '<img class="photo" src="' + g.photo + '" alt="Photo for this goal">';
     h += '<h1 style="overflow-wrap:anywhere">' + esc(g.title) + "</h1>" +
-      '<div class="meta"><span class="chip"><span class="dot"></span>' + AREA_NAMES[g.area] + "</span>" + dueChip(g) + repeatChip(g) +
+      '<div class="meta">' + areaChips(g) + dueChip(g) + repeatChip(g) +
       (g.value ? '<span class="chip" id="serves">Serves <b>' + esc(g.value) + "</b></span>" : "") + "</div>";
     if (doneNow) h += '<p class="muted small">Next: ' + esc(fmtDate(g.date)) + "</p>";
     h += '<div class="row" style="margin:12px 0 4px"><div class="grow">' + bar(p.pct) + '</div><span class="small muted" id="pct">' + p.pct + "%</span></div>";
@@ -293,34 +326,39 @@
     var v = g || draft || {};
     draft = null;
     formPhoto = v.photo || "";
-    var area = v.area || presetArea || "spiritual";
+    var picked = v.area ? [v.area].concat(v.areas || []) : presetArea ? [presetArea] : [];
     var h = backLink(isEdit ? "#/goal/" + g.id : (presetArea ? "#/area/" + presetArea : "#/"), "Cancel") +
       "<h1>" + (isEdit ? "Edit goal" : "New goal") + '</h1><form data-form="goal" data-id="' + esc(isEdit ? g.id : "") + '" novalidate>' +
-      '<label for="f-title">Title</label><input id="f-title" type="text" name="title" maxlength="200" required autocomplete="off" aria-describedby="f-err" placeholder="What do you want to do?" value="' + esc(v.title || "") + '"><div class="err" id="f-err" role="alert" hidden>Give the goal a title.</div>' +
-      '<div class="label" id="f-area">Area of growth</div><div class="areas" role="radiogroup" aria-labelledby="f-area">' +
+      '<div class="group"><input id="f-title" type="text" name="title" maxlength="200" required autocomplete="off" aria-label="Goal title" aria-describedby="f-err" placeholder="Goal title (required)" value="' + esc(v.title || "") + '"><div class="err" id="f-err" role="alert" hidden>Give the goal a title.</div>' +
+      '<div class="label">Steps to complete your goal</div><div id="f-steps">' + ((v.steps && v.steps.length ? v.steps : [null]).map(stepRow).join("")) + '</div><button type="button" class="btn sm" data-act="addsteprow">+ Add another step</button></div>' +
+      '<div class="group"><div class="grouphead" id="f-area">' + ringIcon() + 'Areas of growth</div><p class="muted small hint">Pick every area this goal helps. The first one you pick sets its color.</p><div class="areas" role="group" aria-labelledby="f-area">' +
       L.AREAS.map(function (a) {
-        return '<label style="--c:var(--' + a + ')"><input type="radio" name="area" value="' + a + '"' + (a === area ? " checked" : "") + '><span><i class="dot"></i>' + AREA_NAMES[a] + "</span></label>";
-      }).join("") + "</div>" +
-      '<div class="label">Steps</div><div id="f-steps">' + ((v.steps && v.steps.length ? v.steps : [null]).map(stepRow).join("")) + '</div><button type="button" class="btn sm" data-act="addsteprow">+ Add another step</button>' +
-      '<div class="two"><div><label for="f-date">Date</label><input id="f-date" type="date" name="date" value="' + esc(v.date || "") + '"></div>' +
+        return '<label style="--c:var(--' + a + ')"><input type="checkbox" name="area" value="' + a + '"' + (picked.indexOf(a) >= 0 ? " checked" : "") + (picked[0] === a ? ' data-main="1"' : "") + '><span><i class="dot"></i>' + AREA_NAMES[a] + "</span></label>";
+      }).join("") + "</div></div>" +
+      '<div class="group"><div class="two"><div><label for="f-date">When</label><input id="f-date" type="date" name="date" value="' + esc(v.date || "") + '"></div>' +
       '<div><label for="f-rem">Reminder</label><input id="f-rem" type="time" name="reminder" value="' + esc(v.reminder || "") + '"></div></div>' +
       '<label for="f-end">Ends at (optional, needs a reminder time)</label><input id="f-end" type="time" name="end" value="' + esc(v.end || "") + '">' +
-      '<label for="f-rep">Repeat</label><select id="f-rep" name="repeat">' + REPEAT_CHOICES.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === repeatChoice(v) ? " selected" : "") + ">" + r[1] + "</option>"; }).join("") + "</select>" +
-      '<div class="two"><div><label for="f-year">Year</label><input id="f-year" type="text" inputmode="numeric" name="year" maxlength="4" value="' + esc(v.year || viewYear()) + '"></div>' +
+      '<label for="f-rep">Repeat</label><select id="f-rep" name="repeat">' + REPEAT_CHOICES.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === repeatChoice(v) ? " selected" : "") + ">" + r[1] + "</option>"; }).join("") + "</select></div>" +
+      '<div class="group"><div class="grouphead">Tracking</div><div class="two"><div><label for="f-year">Year</label><input id="f-year" type="text" inputmode="numeric" name="year" maxlength="4" value="' + esc(v.year || viewYear()) + '"></div>' +
       '<div><label for="f-kind">Type</label><select id="f-kind" name="kind"><option value="check"' + (!v.kind || v.kind === "check" ? " selected" : "") + '>Yes / no (uses Repeat)</option><option value="quarterly"' + (v.kind === "quarterly" ? " selected" : "") + '>Quarterly milestones (steps)</option><option value="number"' + (v.kind === "number" ? " selected" : "") + ">Number toward a target</option></select></div></div>" +
       '<div class="two"><div><label for="f-target">Target (number or times a year)</label><input id="f-target" type="text" inputmode="decimal" name="target" value="' + esc(v.target == null ? "" : v.target) + '"></div>' +
       '<div><label for="f-stretch">Stretch target</label><input id="f-stretch" type="text" inputmode="decimal" name="stretch" value="' + esc(v.stretch == null ? "" : v.stretch) + '"></div></div>' +
       '<div class="two"><div><label for="f-start">Starting number</label><input id="f-start" type="text" inputmode="decimal" name="start" value="' + esc(v.start == null ? "" : v.start) + '"></div>' +
-      '<div><label for="f-unit">Unit (lbs, %, $)</label><input id="f-unit" type="text" name="unit" maxlength="12" autocomplete="off" value="' + esc(v.unit || "") + '"></div></div>' +
-      valueSelect(v.value || "") +
+      '<div><label for="f-unit">Unit (lbs, %, $)</label><input id="f-unit" type="text" name="unit" maxlength="12" autocomplete="off" value="' + esc(v.unit || "") + '"></div></div></div>' +
+      '<div class="group">' + valueSelect(v.value || "") +
       '<label for="f-details">Details</label><textarea id="f-details" name="details" maxlength="5000" placeholder="Why it matters, notes, anything.">' + esc(v.details || "") + "</textarea>" +
       '<div class="label">Photo</div><div class="photo-pick"><span id="f-photo">' + (formPhoto ? '<img src="' + formPhoto + '" alt="Chosen photo">' : "") + "</span>" +
-      '<label class="btn sm file-btn">Choose photo<input type="file" accept="image/*" id="f-file" class="file-in"></label>' +
-      '<button type="button" class="btn sm" data-act="rmphoto" id="f-rmphoto"' + (formPhoto ? "" : " hidden") + ">Remove</button></div>" +
+      '<label class="btn sm file-btn">Add photo<input type="file" accept="image/*" id="f-file" class="file-in"></label>' +
+      '<button type="button" class="btn sm" data-act="rmphoto" id="f-rmphoto"' + (formPhoto ? "" : " hidden") + ">Remove</button></div></div>" +
       '<div class="btns"><button type="submit" class="btn primary block">' + (isEdit ? "Save changes" : "Save goal") + "</button></div></form>";
     return h;
   }
 
+  function ringIcon() {
+    var h = '<svg class="ringicon" viewBox="0 0 200 200" aria-hidden="true" focusable="false">';
+    L.AREAS.forEach(function (a, i) { var a0 = -90 + i * 45 + 2, a1 = a0 + 41; h += '<path d="' + arcPath(58, 96, a0, a1) + '" fill="var(--' + a + ')"/>'; });
+    return h + "</svg>";
+  }
   function valueSelect(cur) {
     var vs = values().map(function (x) { return x.name; });
     if (cur && vs.indexOf(cur) < 0) vs.push(cur); // a value renamed or removed since: keep what the goal had
@@ -409,7 +447,7 @@
     var h = "<h1>Progress</h1>" + yearPicker();
     if (!goals.length) h += '<div class="empty" style="margin-top:14px">No goals for ' + y + " yet.</div>";
     L.AREAS.forEach(function (a) {
-      var list = goals.filter(function (g) { return g.area === a; });
+      var list = goals.filter(function (g) { return L.inArea(g, a); });
       if (!list.length) return;
       var at = L.areaOnTrack(state, y, a, t);
       h += '<div data-area-progress="' + a + '" style="--c:var(--' + a + ')"><h2 style="color:var(--c)">' + AREA_NAMES[a] + (at.pct !== null ? " · " + at.pct + "% on track" : "") + "</h2>" + (at.pct !== null ? bar(at.pct) : "") +
@@ -643,7 +681,10 @@
         return { id: prev ? prev.id : "", text: inp.value, done: prev ? prev.done : false, doneAt: prev ? prev.doneAt : "" };
       });
       var rep = f.elements.repeat.value.split(":");
-      var fields = { title: title, area: f.elements.area.value, steps: steps, date: f.elements.date.value, reminder: f.elements.reminder.value,
+      var checked = Array.prototype.filter.call(f.querySelectorAll('input[name="area"]'), function (x) { return x.checked; }).map(function (x) { return x.value; });
+      var mainEl = f.querySelector('input[name="area"][data-main="1"]');
+      var main = mainEl && mainEl.checked ? mainEl.value : (f.getAttribute("data-first") && checked.indexOf(f.getAttribute("data-first")) >= 0 ? f.getAttribute("data-first") : checked[0] || "spiritual");
+      var fields = { title: title, area: main, areas: checked.filter(function (a) { return a !== main; }), steps: steps, date: f.elements.date.value, reminder: f.elements.reminder.value,
         end: f.elements.end.value, repeat: rep[0], monthRule: rep[0] === "monthly" ? rep[1] || "" : "", weekdays: rep[1] === "weekdays",
         year: /^\d{4}$/.test(f.elements.year.value.trim()) ? +f.elements.year.value.trim() : (old ? old.year : undefined), kind: f.elements.kind.value,
         target: f.elements.target.value, stretch: f.elements.stretch.value, start: f.elements.start.value, unit: f.elements.unit.value, details: f.elements.details.value, photo: formPhoto,
@@ -700,6 +741,12 @@
         document.getElementById("f-rmphoto").hidden = false;
       }).catch(function () { toast("That photo could not be opened. Try a different one."); });
       e.target.value = "";
+    }
+    if (e.target.name === "area" && e.target.type === "checkbox") {
+      // the first area picked sets the goal's color (unless its old main area is still ticked)
+      var fm = e.target.form, ticked = fm.querySelectorAll('input[name="area"]:checked');
+      if (e.target.checked && (ticked.length === 1 || !fm.getAttribute("data-first"))) fm.setAttribute("data-first", e.target.value);
+      if (!e.target.checked && fm.getAttribute("data-first") === e.target.value) fm.setAttribute("data-first", ticked.length ? ticked[0].value : "");
     }
     if (e.target.id === "year-pick") { pickedYear = +e.target.value; pickedMonth = 0; render(); }
     if (e.target.id === "month-pick") { pickedMonth = +e.target.value; render(); }

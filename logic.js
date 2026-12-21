@@ -90,6 +90,7 @@
       id: str(g.id, 60) || uid(),
       title: title,
       area: AREAS.indexOf(g.area) >= 0 ? g.area : "spiritual",
+      areas: [], // 2.2.0: the other wellness areas this goal also counts toward (its main one is area)
       steps: (Array.isArray(g.steps) ? g.steps : []).map(cleanStep).filter(Boolean),
       date: isYmd(g.date) ? g.date : "",
       reminder: isTime(g.reminder) ? g.reminder : "",
@@ -113,6 +114,7 @@
       startDate: "",
       value: str(g.value, 40).trim() // 2.1.0: the core value this goal serves ("" = none)
     };
+    out.areas = AREAS.filter(function (a) { return a !== out.area && Array.isArray(g.areas) && g.areas.indexOf(a) >= 0; });
     if (out.repeat !== "none" && !out.date) out.date = today;
     if (out.reminder && !out.date) out.date = today;
     if (out.reminder && isTime(g.end) && g.end > out.reminder) out.end = g.end; // an end time needs a start time
@@ -334,11 +336,14 @@
   }
 
   /* ---------- views ---------- */
+  /* 2.2.0: a goal counts toward its main area and any others it was given. */
+  function inArea(g, area) { return g.area === area || (Array.isArray(g.areas) && g.areas.indexOf(area) >= 0); }
+  function goalAreas(g) { return [g.area].concat((g.areas || []).filter(function (a) { return a !== g.area; })); }
   function areaStats(state, area, today) {
     var ws = weekStart(today);
     var active = 0, sum = 0, n = 0, doneThisWeek = 0;
     state.goals.forEach(function (g) {
-      if (g.area !== area || g.retired) return;
+      if (!inArea(g, area) || g.retired) return;
       if (!g.completedAt) active++;
       else if (g.completedAt >= ws) doneThisWeek++;
       else return;
@@ -635,7 +640,7 @@
   function areaOnTrack(state, year, area, today) {
     var sum = 0, n = 0, count = 0;
     yearGoals(state, year).forEach(function (g) {
-      if (g.area !== area) return;
+      if (!inArea(g, area)) return;
       count++;
       var t = onTrack(g, today); if (t.pct !== null) { sum += t.pct; n++; }
     });
@@ -710,7 +715,8 @@
           else text = c.done + " of " + c.expected + (type === "daily" ? " days" : " weeks");
           if (type === "daily" && goalStreak(g, today).current > 1) text += ", streak " + goalStreak(g, today).current;
         }
-        lines.push("- " + g.title + ": " + text + (t.pct !== null && type !== "once" ? " [" + t.pct + "% on track]" : ""));
+        var also = g.areas.length ? " (also " + g.areas.map(function (x) { return AREA_TITLES[x]; }).join(", ") + ")" : "";
+        lines.push("- " + g.title + also + ": " + text + (t.pct !== null && type !== "once" ? " [" + t.pct + "% on track]" : ""));
       });
       lines.push("");
     });
@@ -746,6 +752,7 @@
     KINDS: KINDS, num: num, goalType: goalType, hasStarted: hasStarted, currentValue: currentValue, setEntry: setEntry, checkOff: checkOff,
     onTrack: onTrack, areaOnTrack: areaOnTrack, yearGoals: yearGoals, years: years, copyYear: copyYear, monthSummary: monthSummary,
     fmtNum: fmtNum, applyTypes: applyTypes, MONTH_NAMES: MONTH_NAMES,
+    inArea: inArea, goalAreas: goalAreas,
     cleanValues: cleanValues, setValues: setValues, valuesFromText: valuesFromText, valuesToText: valuesToText, MAX_VALUES: MAX_VALUES
   };
 });
